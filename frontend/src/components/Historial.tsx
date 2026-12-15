@@ -1,17 +1,9 @@
-import { AVISOS } from '../avisos'
-import type { ResumenArchivo } from '../api'
-import { useEffect } from 'react'
-import { IconCerrar, IconChevron, IconDownload, IconSpinner, IconTrash, IconWarning } from '../icons'
+import { useEffect, useRef } from 'react'
+import { contarAvisos } from '../avisos'
+import type { EntradaHistorial } from '../historial'
+import { estaDisponible, formatoFecha, textoExpiracion } from '../historial'
+import { IconCerrar, IconChevron, IconDownload, IconHistorial, IconSpinner, IconTrash, IconWarning } from '../icons'
 import PanelResultado from './PanelResultado'
-
-export interface EntradaHistorial {
-  id: string
-  fecha: string
-  expira: string
-  eps: string
-  resumen: ResumenArchivo[]
-  expirado?: boolean
-}
 
 interface Props {
   visible: boolean
@@ -24,15 +16,10 @@ interface Props {
   onAbrir: (id: string | null) => void
   onDescargar: (entrada: EntradaHistorial) => void
   onEliminar: () => void
-}
-
-const formatoFecha = new Intl.DateTimeFormat('es-CO', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-})
-
-export function estaDisponible(entrada: EntradaHistorial): boolean {
-  return !entrada.expirado && new Date(entrada.expira).getTime() > Date.now()
+  /** Error de una descarga iniciada desde el historial */
+  error?: string | null
+  /** Marca de tiempo que se refresca cada minuto para reevaluar la expiración */
+  ahora: number
 }
 
 export default function Historial({
@@ -46,16 +33,28 @@ export default function Historial({
   onAbrir,
   onDescargar,
   onEliminar,
+  error,
+  ahora,
 }: Props) {
+  const cerrarRef = useRef<HTMLButtonElement>(null)
+
   useEffect(() => {
     if (!visible) return
 
+    // Al abrir, el foco pasa al panel; al cerrar vuelve a donde estaba
+    const previo = document.activeElement as HTMLElement | null
+    cerrarRef.current?.focus()
+
     function alPresionarTecla(e: KeyboardEvent) {
-      if (e.key === 'Escape') onCerrar()
+      // Si hay un <dialog> modal abierto, Esc es suyo
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) onCerrar()
     }
 
     window.addEventListener('keydown', alPresionarTecla)
-    return () => window.removeEventListener('keydown', alPresionarTecla)
+    return () => {
+      window.removeEventListener('keydown', alPresionarTecla)
+      previo?.focus?.()
+    }
   }, [visible, onCerrar])
 
   const todosSeleccionados = entradas.length > 0 && entradas.every((e) => seleccionados.has(e.id))
@@ -74,27 +73,35 @@ export default function Historial({
 
   return (
     <>
-      <div
-        className={`historial-fondo ${visible ? 'visible' : ''}`}
-        onClick={onCerrar}
-        aria-hidden="true"
-      />
+      <div className={`cajon-fondo ${visible ? 'visible' : ''}`} onClick={onCerrar} aria-hidden="true" />
       <aside
-        className={`historial-lateral ${visible ? 'visible' : ''}`}
-        aria-label="Historial"
+        className={`cajon ${visible ? 'visible' : ''}`}
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="historial-titulo"
         aria-hidden={!visible}
         inert={!visible}
       >
-        <div className="historial-encabezado">
-          <h2>Historial</h2>
-          <button type="button" className="boton-icono" onClick={onCerrar} aria-label="Cerrar historial">
-            <IconCerrar size={16} />
+        <header className="cajon-encabezado">
+          <div>
+            <h2 id="historial-titulo">Historial de procesos</h2>
+            <p className="cajon-subtitulo">Las descargas están disponibles durante 24 horas.</p>
+          </div>
+          <button
+            ref={cerrarRef}
+            id="historial-cerrar"
+            type="button"
+            className="boton-icono"
+            onClick={onCerrar}
+            aria-label="Cerrar historial"
+          >
+            <IconCerrar size={18} />
           </button>
-        </div>
+        </header>
 
         {entradas.length > 0 && (
-          <div className="historial-barra">
-            <label className="historial-check">
+          <div className="cajon-barra">
+            <label className="casilla">
               <input
                 type="checkbox"
                 checked={todosSeleccionados}
@@ -105,87 +112,111 @@ export default function Historial({
               />
               Seleccionar todo
             </label>
-            {seleccionados.size > 0 && (
-              <button type="button" className="boton-texto boton-texto-peligro" onClick={onEliminar}>
-                <IconTrash size={15} />
-                Eliminar ({seleccionados.size})
-              </button>
-            )}
+            <button
+              type="button"
+              className="boton boton-peligro-suave boton-chico"
+              onClick={onEliminar}
+              disabled={seleccionados.size === 0}
+            >
+              <IconTrash size={15} />
+              Eliminar{seleccionados.size > 0 ? ` (${seleccionados.size})` : ''}
+            </button>
           </div>
         )}
 
-        {entradas.length === 0 ? (
-          <p className="ayuda historial-vacio">
-            Aún no has procesado archivos. Cada proceso aparecerá aquí con su fecha y hora.
-          </p>
-        ) : (
-          <ul className="historial-lista">
-            {entradas.map((entrada) => {
-              const disponible = estaDisponible(entrada)
-              const totalRenombrados = entrada.resumen.reduce((acc, r) => acc + r.pdfs_renombrados, 0)
-              const conAvisos = entrada.resumen.some((r) => AVISOS.some(({ campo }) => (r[campo] ?? []).length > 0))
-              const estaAbierta = abierta === entrada.id
+        <div className="cajon-cuerpo">
+          {error && visible && (
+            <p className="alerta alerta-error" role="alert">
+              <IconWarning size={16} />
+              <span>{error}</span>
+            </p>
+          )}
+          {entradas.length === 0 ? (
+            <div className="vacio">
+              <span className="vacio-icono">
+                <IconHistorial size={22} />
+              </span>
+              <p className="vacio-titulo">Aún no hay procesos</p>
+              <p className="vacio-texto">Cada lote que proceses aparecerá aquí con su fecha, hora y resumen.</p>
+            </div>
+          ) : (
+            <ul className="historial-lista">
+              {entradas.map((entrada) => {
+                const disponible = estaDisponible(entrada, ahora)
+                const totalRenombrados = entrada.resumen.reduce((acc, r) => acc + (r.pdfs_renombrados ?? 0), 0)
+                const avisos = contarAvisos(entrada.resumen)
+                const estaAbierta = abierta === entrada.id
+                const fecha = formatoFecha.format(new Date(entrada.fecha))
+                const seleccionado = seleccionados.has(entrada.id)
 
-              return (
-                <li
-                  key={entrada.id}
-                  className={`historial-item ${seleccionados.has(entrada.id) ? 'seleccionado' : ''}`}
-                >
-                  <div className="historial-fila">
-                    <input
-                      type="checkbox"
-                      checked={seleccionados.has(entrada.id)}
-                      onChange={() => alternar(entrada.id)}
-                      aria-label={`Seleccionar proceso del ${formatoFecha.format(new Date(entrada.fecha))}`}
-                    />
+                return (
+                  <li key={entrada.id} className={`historial-item ${seleccionado ? 'seleccionado' : ''}`}>
+                    <div className="historial-fila">
+                      <input
+                        type="checkbox"
+                        className="historial-casilla"
+                        checked={seleccionado}
+                        onChange={() => alternar(entrada.id)}
+                        aria-label={`Seleccionar proceso de ${entrada.eps} del ${fecha}`}
+                      />
 
-                    <button
-                      type="button"
-                      className="historial-info"
-                      onClick={() => onAbrir(estaAbierta ? null : entrada.id)}
-                      aria-expanded={estaAbierta}
-                    >
-                      <span className="historial-titulo">
-                        <span className="historial-fecha">
-                          <span className={`historial-chevron ${estaAbierta ? 'abierto' : ''}`}>
-                            <IconChevron size={14} />
-                          </span>
-                          {formatoFecha.format(new Date(entrada.fecha))}
-                        </span>
-                        <span className="historial-eps">{entrada.eps}</span>
-                        {conAvisos && (
-                          <span className="historial-aviso" title="Hay facturas con documentos faltantes">
-                            <IconWarning size={14} />
-                          </span>
-                        )}
-                      </span>
-                      <span className="historial-meta">
-                        {entrada.resumen.length} archivo{entrada.resumen.length === 1 ? '' : 's'} ·{' '}
-                        {totalRenombrados} renombrado{totalRenombrados === 1 ? '' : 's'}
-                      </span>
-                    </button>
-
-                    {disponible ? (
                       <button
                         type="button"
-                        className="boton-descarga boton-descarga-chico"
+                        className="historial-info"
+                        onClick={() => onAbrir(estaAbierta ? null : entrada.id)}
+                        aria-expanded={estaAbierta}
+                        aria-controls={`historial-detalle-${entrada.id}`}
+                      >
+                        <span className="historial-linea">
+                          <span className="historial-eps">{entrada.eps}</span>
+                          {avisos > 0 && (
+                            <span
+                              className="insignia insignia-alerta"
+                              title={`${avisos} observaciones: hay facturas con documentos faltantes`}
+                            >
+                              <IconWarning size={12} /> {avisos}
+                              <span className="sr-only"> observaciones</span>
+                            </span>
+                          )}
+                        </span>
+                        <span className="historial-fecha">{fecha}</span>
+                        <span className="historial-meta">
+                          {entrada.resumen.length} ZIP · {totalRenombrados} renombrado
+                          {totalRenombrados === 1 ? '' : 's'} ·{' '}
+                          <span className={disponible ? 'estado-disponible' : 'estado-expirado'}>
+                            {disponible ? textoExpiracion(entrada, ahora) : 'descarga expirada'}
+                          </span>
+                        </span>
+                      </button>
+
+                      <span className={`historial-chevron ${estaAbierta ? 'abierto' : ''}`} aria-hidden="true">
+                        <IconChevron size={16} />
+                      </span>
+                    </div>
+
+                    {disponible && (
+                      <button
+                        type="button"
+                        className="boton boton-secundario boton-chico historial-descargar"
                         onClick={() => onDescargar(entrada)}
                         disabled={descargando === entrada.id}
                       >
-                        {descargando === entrada.id ? <IconSpinner size={16} /> : <IconDownload size={16} />}
-                        Descargar
+                        {descargando === entrada.id ? <IconSpinner size={15} /> : <IconDownload size={15} />}
+                        Descargar ZIP
                       </button>
-                    ) : (
-                      <span className="historial-expirado">Descarga expirada</span>
                     )}
-                  </div>
 
-                  {estaAbierta && <PanelResultado resumen={entrada.resumen} />}
-                </li>
-              )
-            })}
-          </ul>
-        )}
+                    {estaAbierta && (
+                      <div className="historial-detalle" id={`historial-detalle-${entrada.id}`}>
+                        <PanelResultado resumen={entrada.resumen} compacto />
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
       </aside>
     </>
   )

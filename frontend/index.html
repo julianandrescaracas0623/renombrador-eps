@@ -1,10 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="es-CO">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Renombrador de soportes EPS</title>
+    <meta name="description" content="Renombra y organiza los soportes de facturación para radicar ante EPS y medicina prepagada, y calcula copagos." />
+    <meta name="theme-color" content="#2563eb" />
+    <title>Renombrador EPS</title>
+    <script>
+      // Aplica el tema guardado antes de pintar, para evitar el destello claro/oscuro
+      try {
+        var t = localStorage.getItem('tema')
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

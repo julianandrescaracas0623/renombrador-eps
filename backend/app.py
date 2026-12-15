@@ -5,7 +5,7 @@ from pathlib import Path
 from flask import Flask, jsonify, request, send_file, send_from_directory
 from werkzeug.utils import secure_filename
 
-from core import eps_config, jobs, modo_carpetas, modo_soporte_rips, modo_unico
+from core import eps_config, jobs, modo_carpetas, modo_por_factura, modo_soporte_rips, modo_unico, previsualizar
 from core.prefijos import parsear_mapeo
 
 FRONTEND_DIST = Path(__file__).parent.parent / "frontend" / "dist"
@@ -30,11 +30,38 @@ def listar_eps():
                 "id": eps.id,
                 "nombre": eps.nombre,
                 "modo_salida": eps.modo_salida,
+                "categoria": eps.categoria,
+                "descripcion": eps.descripcion,
+                "estructura": list(eps.estructura),
                 "mapeo_default": eps.mapeo_default,
             }
             for eps in eps_config.listar_eps()
         ]
     )
+
+
+@app.post("/api/previsualizar")
+def previsualizar_lote():
+    datos = request.get_json(silent=True)
+
+    if not isinstance(datos, dict):
+        return jsonify({"error": "Se esperaba un cuerpo JSON."}), 400
+
+    eps = eps_config.obtener_eps(str(datos.get("eps_id", "")))
+
+    if eps is None:
+        return jsonify({"error": f"EPS desconocida: {datos.get('eps_id')}"}), 400
+
+    mapeo_texto = datos.get("mapeo") or ""
+    mapeo = parsear_mapeo(mapeo_texto) if isinstance(mapeo_texto, str) and mapeo_texto.strip() else dict(eps.mapeo_default)
+
+    if not mapeo:
+        return jsonify({"error": "El mapeo de prefijos no puede estar vacío."}), 400
+
+    try:
+        return jsonify(previsualizar.previsualizar(eps, mapeo, datos.get("archivos", [])))
+    except previsualizar.EntradaInvalida as error:
+        return jsonify({"error": str(error)}), 400
 
 
 @app.post("/api/procesar")
@@ -66,7 +93,7 @@ def procesar():
     salida = jobs.ruta_temporal()
 
     try:
-        resumen_por_archivo = _procesar_a_disco(eps.modo_salida, entradas, mapeo, salida)
+        resumen_por_archivo = _procesar_a_disco(eps, entradas, mapeo, salida)
     except (modo_soporte_rips.ZipInvalido, modo_carpetas.ZipInvalido) as error:
         salida.unlink(missing_ok=True)
         return jsonify({"error": f"'{error.archivo}' no es un ZIP válido."}), 400
@@ -89,7 +116,12 @@ def procesar():
     )
 
 
-def _procesar_a_disco(modo_salida: str, entradas: list, mapeo: dict[str, str], salida: Path) -> list:
+def _procesar_a_disco(eps: eps_config.EpsConfig, entradas: list, mapeo: dict[str, str], salida: Path) -> list:
+    modo_salida = eps.modo_salida
+
+    if modo_salida in ("zip_por_factura", "coomeva"):
+        return modo_por_factura.procesar(entradas, mapeo, salida, modo_salida, eps.nit)["resumenes"]
+
     if modo_salida == "soporte_rips":
         with tempfile.TemporaryDirectory(dir=salida.parent) as tmp:
             soporte = Path(tmp) / "Sop.zip"

@@ -1,10 +1,24 @@
+export type CategoriaEps = 'eps' | 'prepagada'
+
+export type ModoSalida = 'unico' | 'soporte_rips' | 'carpetas' | 'zip_por_factura' | 'coomeva'
+
 export interface EpsConfig {
   id: string
   nombre: string
-  modo_salida: 'unico' | 'soporte_rips' | 'carpetas'
+  /** Agrupa las aseguradoras en la interfaz. Puede faltar si el servidor es antiguo. */
+  categoria?: CategoriaEps
+  /** Una línea que explica qué entrega el resultado. */
+  descripcion?: string
+  /** Líneas del árbol de salida; la indentación (2 espacios) marca el nivel. */
+  estructura?: string[]
+  modo_salida: ModoSalida | (string & {})
   mapeo_default: Record<string, string>
 }
 
+/**
+ * Resumen por ZIP subido. Casi todo es opcional: depende de la aseguradora y
+ * las entradas viejas del historial (localStorage) pueden no traer los campos nuevos.
+ */
 export interface ResumenArchivo {
   archivo: string
   pdfs_totales: number
@@ -13,11 +27,24 @@ export interface ResumenArchivo {
   conflictos_duplicados?: number
   soporte_archivos?: number
   rips_archivos?: number
+  cuv_archivos?: number
+  archivos_renombrados?: number
+  /** Coomeva: XML, CUV u otros que no se incluyen (solo recibe PDF + RIPS JSON). */
+  archivos_omitidos?: number
   facturas_sin_cuv?: string[]
   facturas_sin_rips?: string[]
   facturas_sin_fev?: string[]
   facturas_sin_soportes?: string[]
+  facturas_sin_xml?: string[]
+  /** Coomeva: ZIP por factura de más de 1 GB (el portal los rechaza). */
+  zips_excedidos?: string[]
+  /** Coomeva: PDF de más de 100 MB (el portal los rechaza). */
+  pdfs_excedidos?: string[]
+  /** Coomeva: PDF cuyo nombre no sigue TIPO_NIT_FACTURA(_CC123).pdf. */
+  pdfs_mal_nombrados?: string[]
   facturas_totales?: number
+  /** ZIP por factura generados (Seguros Bolívar, Coomeva). */
+  zips_generados?: number
   xml_omitidos?: number
   soportes_por_factura?: Record<string, number>
 }
@@ -82,4 +109,52 @@ export async function descargarResultado(jobId: string): Promise<{ blob: Blob; n
 export async function eliminarResultado(jobId: string): Promise<void> {
   // Si falla no importa: el servidor lo borra solo al expirar
   await fetch(`/api/resultados/${jobId}`, { method: 'DELETE' }).catch(() => undefined)
+}
+
+export interface ConteoTipos {
+  pdf: number
+  rips: number
+  cuv: number
+  xml: number
+  otros: number
+}
+
+export type CampoAvisoPrevio =
+  | 'facturas_sin_fev'
+  | 'facturas_sin_rips'
+  | 'facturas_sin_cuv'
+  | 'facturas_sin_xml'
+  | 'facturas_sin_soportes'
+  | 'pdfs_mal_nombrados'
+  | 'pdfs_excedidos'
+
+/** Pre-revisión del lote (antes de procesar), calculada con el índice de los ZIP. */
+export interface Previsualizacion {
+  facturas_totales: number
+  conteo: ConteoTipos
+  pdfs_a_renombrar: number
+  ejemplos: { antes: string; despues: string }[]
+  zips_a_generar: number | null
+  facturas: { factura: string; pdf: number; rips: number; cuv: number; xml: number; faltantes: string[] }[]
+  avisos: Partial<Record<CampoAvisoPrevio, string[]>>
+}
+
+export interface SolicitudPrevisualizacion {
+  eps_id: string
+  mapeo: string
+  archivos: { nombre: string; entradas: { ruta: string; tamano: number }[] }[]
+}
+
+export async function previsualizar(
+  solicitud: SolicitudPrevisualizacion,
+  signal?: AbortSignal,
+): Promise<Previsualizacion> {
+  const res = await fetch('/api/previsualizar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(solicitud),
+    signal,
+  })
+  if (!res.ok) return manejarError(res)
+  return res.json()
 }

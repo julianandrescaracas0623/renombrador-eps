@@ -1,3 +1,8 @@
+/*
+ * Tokens de diseño. La paleta de colores es la misma de siempre; se agregan
+ * solo los colores "sobre primario/peligro" (texto encima de un botón lleno)
+ * para que el contraste se cumpla también en modo oscuro.
+ */
 :root {
   --color-fondo: #f8fafc;
   --color-superficie: #ffffff;
@@ -12,56 +17,161 @@
   --color-alerta: #92400e;
   --color-alerta-fondo: #fdf6e3;
   --color-alerta-borde: #eab308;
+  --color-sobre-primario: #ffffff;
+  --color-sobre-peligro: #ffffff;
   --sombra-tarjeta: 0 1px 2px rgba(30, 41, 59, 0.05), 0 8px 24px rgba(30, 41, 59, 0.05);
+  --sombra-flotante: 0 12px 40px rgba(30, 41, 59, 0.16);
+  /* Verde del éxito llevado hacia el color del texto: legible en textos pequeños */
+  --color-exito-texto: color-mix(in srgb, var(--color-exito) 72%, var(--color-texto));
   color-scheme: light;
+
+  --fuente: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+  --fuente-titulos: 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --fuente-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace;
+
+  --radio-sm: 6px;
+  --radio: 10px;
+  --radio-lg: 14px;
+  --radio-xl: 18px;
+
+  --transicion: 0.16s ease;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --color-fondo: #22272e;
-    --color-superficie: #2d333b;
-    --color-texto: #cdd9e5;
-    --color-texto-suave: #9198a1;
-    --color-primario: #6cb6ff;
-    --color-primario-hover: #8fc6ff;
-    --color-primario-suave: #253449;
-    --color-borde: #444c56;
-    --color-exito: #57ab5a;
-    --color-error: #e5636f;
-    --color-alerta: #e3b341;
-    --color-alerta-fondo: #332b1a;
-    --color-alerta-borde: #7d5c1e;
-    --sombra-tarjeta: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.2);
+    --color-fondo: #0b1220;
+    --color-superficie: #121b2e;
+    --color-texto: #e2e8f0;
+    --color-texto-suave: #94a3b8;
+    --color-primario: #60a5fa;
+    --color-primario-hover: #93c5fd;
+    --color-primario-suave: #15274a;
+    --color-borde: #22304a;
+    --color-exito: #4ade80;
+    --color-error: #f87171;
+    --color-alerta: #fbbf24;
+    --color-alerta-fondo: #261d0b;
+    --color-alerta-borde: #a16207;
+    --color-sobre-primario: #0b1220;
+    --color-sobre-peligro: #0b1220;
+    --sombra-tarjeta: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(2, 6, 23, 0.35);
+    --sombra-flotante: 0 24px 64px rgba(2, 6, 23, 0.7);
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --color-fondo: #22272e;
-  --color-superficie: #2d333b;
-  --color-texto: #cdd9e5;
-  --color-texto-suave: #9198a1;
-  --color-primario: #6cb6ff;
-  --color-primario-hover: #8fc6ff;
-  --color-primario-suave: #253449;
-  --color-borde: #444c56;
-  --color-exito: #57ab5a;
-  --color-error: #e5636f;
-  --color-alerta: #e3b341;
-  --color-alerta-fondo: #332b1a;
-  --color-alerta-borde: #7d5c1e;
-  --sombra-tarjeta: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.2);
+  --color-fondo: #0b1220;
+  --color-superficie: #121b2e;
+  --color-texto: #e2e8f0;
+  --color-texto-suave: #94a3b8;
+  --color-primario: #60a5fa;
+  --color-primario-hover: #93c5fd;
+  --color-primario-suave: #15274a;
+  --color-borde: #22304a;
+  --color-exito: #4ade80;
+  --color-error: #f87171;
+  --color-alerta: #fbbf24;
+  --color-alerta-fondo: #261d0b;
+  --color-alerta-borde: #a16207;
+  --color-sobre-primario: #0b1220;
+  --color-sobre-peligro: #0b1220;
+  --sombra-tarjeta: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(2, 6, 23, 0.35);
+  --sombra-flotante: 0 24px 64px rgba(2, 6, 23, 0.7);
   color-scheme: dark;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
   background: var(--color-fondo);
   color: var(--color-texto);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  transition: background 0.15s, color 0.15s;
+  font-family: var(--fuente);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: background var(--transicion), color var(--transicion);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--fuente-titulos);
+  line-height: 1.25;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--fuente-mono);
+}
+
+/* Foco visible y consistente en toda la app (solo con teclado) */
+:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

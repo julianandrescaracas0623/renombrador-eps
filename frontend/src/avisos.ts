@@ -1,14 +1,27 @@
+import type { ResumenArchivo } from './api'
+
 type CampoAviso =
   | 'facturas_sin_cuv'
   | 'facturas_sin_rips'
   | 'facturas_sin_fev'
   | 'facturas_sin_soportes'
+  | 'facturas_sin_xml'
+  | 'zips_excedidos'
+  | 'pdfs_excedidos'
+  | 'pdfs_mal_nombrados'
 
-export const AVISOS: { campo: CampoAviso; titulo: string; ayuda: string }[] = [
+export interface Aviso {
+  campo: CampoAviso
+  titulo: string
+  ayuda: string
+}
+
+export const AVISOS: Aviso[] = [
   {
     campo: 'facturas_sin_cuv',
     titulo: 'Facturas sin CUV en el RIPS',
-    ayuda: 'Estas facturas no traían el archivo CUV dentro del ZIP subido. Revísalas antes de radicar.',
+    ayuda:
+      'Estas facturas no traían el archivo CUV dentro del ZIP subido. En Coomeva el CUV va en RIPS_COOMEVA/, junto al RIPS JSON. Revísalas antes de radicar.',
   },
   {
     campo: 'facturas_sin_rips',
@@ -17,12 +30,40 @@ export const AVISOS: { campo: CampoAviso; titulo: string; ayuda: string }[] = [
   },
   {
     campo: 'facturas_sin_fev',
-    titulo: 'Facturas sin PDF de factura (FEV)',
-    ayuda: 'Estas facturas no traían el PDF de la factura con detallado (FEV_).',
+    titulo: 'Facturas sin PDF de la factura (FEV/FAC)',
+    ayuda: 'Estas facturas no traían el PDF de la factura (FEV_ o FAC_, según la aseguradora).',
   },
   {
     campo: 'facturas_sin_soportes',
     titulo: 'Facturas con RIPS pero sin soportes',
     ayuda: 'Estas facturas traían RIPS o CUV, pero ningún PDF de soporte.',
   },
+  {
+    campo: 'facturas_sin_xml',
+    titulo: 'Facturas sin XML de la factura electrónica',
+    ayuda: 'Estas facturas no traían su archivo XML. Agrégalo antes de radicar.',
+  },
+  {
+    campo: 'zips_excedidos',
+    titulo: 'ZIP de factura de más de 1 GB',
+    ayuda: 'El portal de Coomeva rechaza los ZIP de más de 1 GB. Reduce el tamaño de los soportes de estas facturas.',
+  },
+  {
+    campo: 'pdfs_excedidos',
+    titulo: 'PDF de más de 100 MB',
+    ayuda: 'El portal de Coomeva rechaza los PDF de más de 100 MB. Comprímelos o divídelos antes de radicar.',
+  },
+  {
+    campo: 'pdfs_mal_nombrados',
+    titulo: 'PDF con nombre fuera del formato de Coomeva',
+    ayuda:
+      'El portal valida que cada PDF se llame ABREVIATURA_NIT_FACTURA (ej. FEV_900472731_SI34030.pdf). Corrígelos o ajusta el mapeo.',
+  },
 ]
+
+export function contarAvisos(resumen: ResumenArchivo[]): number {
+  return AVISOS.reduce(
+    (total, { campo }) => total + resumen.reduce((acc, r) => acc + (r[campo] ?? []).length, 0),
+    0,
+  )
+}

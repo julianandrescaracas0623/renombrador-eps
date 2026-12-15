@@ -46,7 +46,20 @@ Por dentro, la herramienta está hecha con Python (Flask) en el servidor y React
 | **SOS** | Un ZIP con tres carpetas: `soportes/` (PDF renombrados), `rips/` (JSON) y `cuv/`. Los XML no se incluyen. |
 | **FOMAG** | Un ZIP con dos paquetes: `Sop.zip` (soportes en PDF) y `Rips.zip` (JSON y XML), con una carpeta por factura. |
 
-Agregar una EPS nueva no requiere reescribir la herramienta: se define como una configuración.
+### Medicina prepagada
+
+| Entidad | Resultado |
+| --- | --- |
+| **Seguros Bolívar** | Una carpeta `FACTURAS_BOLIVAR/` con un ZIP plano por factura, `FAC_SI34030.zip`, que contiene `FAC_SI34030.pdf` (la factura), los demás soportes PDF, `RIPS_SI34030.json`, `SI34030.xml` y `SI34030_CUV.txt`. Avisa si a una factura le falta la factura PDF, el RIPS, el XML o el CUV. |
+| **Coomeva** | Según el manual del portal PRED WEB MUNDIAL: `RIPS_COOMEVA/` con los RIPS JSON y sus CUV (se cargan primero, para validar las facturas) y `SOPORTES_COOMEVA/` con un ZIP por factura, `900472731_SI34030.zip`, con los PDF tipificados (`FEV_900472731_SI34030.pdf`, `HEV_…`). El XML no se incluye. Avisa si falta el FEV, el RIPS o el CUV, si un PDF no sigue el formato `ABREVIATURA_NIT_FACTURA` con una de las abreviaturas del anexo técnico 2 de la Resolución 2284, si un PDF pasa de 100 MB o si un ZIP pasa de 1 GB. |
+
+Apenas se eligen los ZIP, la página lee su índice (sin subirlos) y muestra un **resumen real del lote**: facturas detectadas, archivos por tipo, facturas incompletas y los avisos que saldrán al procesar.
+
+Agregar una entidad nueva no requiere reescribir la herramienta: se define como una configuración en `backend/core/eps_config.py`.
+
+## Calculadora de copagos
+
+En la ruta `/copagos` hay una calculadora para la medicina prepagada: con el valor del servicio y el valor que paga el paciente calcula el porcentaje de copago (`copago ÷ servicio × 100`, con tres decimales), igual que el Excel que se usaba antes.
 
 ## Uso
 

@@ -271,13 +271,7 @@ export default function Renombrador({ activa }: Props) {
     setDescargando(entrada.id)
 
     try {
-      const { blob, nombre } = await descargarResultado(entrada.id)
-      const url = URL.createObjectURL(blob)
-      const enlace = document.createElement('a')
-      enlace.href = url
-      enlace.download = nombre
-      enlace.click()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      await descargarResultado(entrada.id)
     } catch (err) {
       if (err instanceof ResultadoExpirado) {
         setHistorial((actual) => actual.map((e) => (e.id === entrada.id ? { ...e, expirado: true } : e)))

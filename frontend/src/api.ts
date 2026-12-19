@@ -96,14 +96,22 @@ export async function procesarArchivos(
 
 export class ResultadoExpirado extends Error {}
 
-export async function descargarResultado(jobId: string): Promise<{ blob: Blob; nombre: string }> {
-  const res = await fetch(`/api/descargar/${jobId}`)
+export async function descargarResultado(jobId: string): Promise<void> {
+  // Solo se comprueba que exista (HEAD no trae el cuerpo); la descarga la hace el
+  // navegador directamente, con su barra de progreso y sin cargar el ZIP en memoria.
+  // Antes se bajaba entero con fetch() a un Blob: con lotes grandes o conexiones lentas
+  // el botón se quedaba "cargando" minutos sin ninguna señal de avance.
+  const url = `/api/descargar/${jobId}`
+  const res = await fetch(url, { method: 'HEAD' })
   if (res.status === 404) throw new ResultadoExpirado('El resultado ya no está disponible en el servidor.')
   if (!res.ok) return manejarError(res)
 
-  const disposicion = res.headers.get('Content-Disposition') ?? ''
-  const coincidencia = /filename="?([^";]+)"?/.exec(disposicion)
-  return { blob: await res.blob(), nombre: coincidencia?.[1] ?? 'resultado.zip' }
+  const enlace = document.createElement('a')
+  enlace.href = url
+  enlace.download = ''
+  document.body.appendChild(enlace)
+  enlace.click()
+  enlace.remove()
 }
 
 export async function eliminarResultado(jobId: string): Promise<void> {

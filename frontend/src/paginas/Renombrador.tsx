@@ -31,6 +31,8 @@ import { cargarHistorial, estaDisponible, guardarHistorial, textoExpiracion } fr
 import { IconSpinner } from '../icons'
 import { agregarZips, LIMITE_BYTES } from '../subida'
 import type { IndiceZip } from '../zipIndice'
+import type { ValorFactura } from '../valores'
+import { calcularTotal, leerValores } from '../valores'
 import { claveArchivo, contarTipos, leerIndiceZip } from '../zipIndice'
 
 type Estado = 'cargando' | 'listo' | 'procesando' | 'error-inicial'
@@ -63,6 +65,8 @@ export default function Renombrador({ activa, barra }: Props) {
   const [mapeo, setMapeo] = useState<ParPrefijo[]>([])
   const [archivos, setArchivos] = useState<File[]>([])
   const [indices, setIndices] = useState<Record<string, IndiceZip>>({})
+  // Valor de cada factura, leído del XML de cada ZIP (por claveArchivo)
+  const [valores, setValores] = useState<Record<string, Record<string, ValorFactura>>>({})
   const [previa, setPrevia] = useState<{ clave: string; estado: EstadoPrevia } | null>(null)
   const [historial, setHistorial] = useState<EntradaHistorial[]>(cargarHistorial)
   const [ultimoId, setUltimoId] = useState<string | null>(null)
@@ -126,6 +130,7 @@ export default function Renombrador({ activa, barra }: Props) {
       void leerIndiceZip(archivo).then((indice) => {
         leyendo.current.delete(clave)
         setIndices((actual) => ({ ...actual, [clave]: indice }))
+        void leerValores(archivo, indice).then((v) => setValores((actual) => ({ ...actual, [clave]: v })))
       })
     }
   }, [archivos, indices])
@@ -150,7 +155,7 @@ export default function Renombrador({ activa, barra }: Props) {
             mapeo: mapeoTexto,
             archivos: legibles.map((e) => ({
               nombre: e.archivo.name,
-              entradas: e.indice?.estado === 'ok' ? e.indice.entradas : [],
+              entradas: e.indice?.estado === 'ok' ? e.indice.entradas.map(({ ruta, tamano }) => ({ ruta, tamano })) : [],
             })),
           }
         : null
@@ -189,6 +194,23 @@ export default function Renombrador({ activa, barra }: Props) {
     if (previa && previa.clave === clavePrevia) estadoPrevia = previa.estado
     else if (clavePrevia || archivos.some((a) => !indices[claveArchivo(a)])) estadoPrevia = { tipo: 'cargando', conteoLocal }
   }
+
+  // Valor del lote según los XML, separando las facturas completas de las que les falta algo
+  const valoresListos = archivos.every(
+    (a) => claveArchivo(a) in valores || indices[claveArchivo(a)]?.estado === 'error',
+  )
+  const valoresLote = useMemo(
+    () => Object.assign({}, ...archivos.map((a) => valores[claveArchivo(a)] ?? {})) as Record<string, ValorFactura>,
+    [archivos, valores],
+  )
+  const datosTotal = estadoPrevia?.tipo === 'ok' ? estadoPrevia.datos : null
+  const totalLote =
+    datosTotal && valoresListos
+      ? calcularTotal(
+          datosTotal.facturas.map((f) => ({ factura: f.factura, incompleta: Boolean(problemas(f, datosTotal)) })),
+          valoresLote,
+        )
+      : null
 
   function cambiarArchivos(lista: File[]) {
     setArchivos(lista)
@@ -249,6 +271,7 @@ export default function Renombrador({ activa, barra }: Props) {
         expira: new Date(momento + respuesta.expira_en * 1000).toISOString(),
         eps: respuesta.eps,
         resumen: respuesta.resumen,
+        ...(totalLote ? { total: totalLote } : {}),
       }
       setHistorial((actual) => [entrada, ...actual])
       setUltimoId(entrada.id)
@@ -394,7 +417,7 @@ export default function Renombrador({ activa, barra }: Props) {
                     tabIndex={-1}
                     className="text-2xl leading-tight font-bold focus:outline-none"
                   >
-                    {eps ? `Soportes para ${eps.nombre}` : 'Renombrador de soportes'}
+                    {eps ? `Soportes para ${eps.nombre}` : 'Cuentas médicas listas para radicar'}
                   </h1>
                   <p className="mt-1 max-w-[75ch] text-gris tabular-nums" role="status">
                     {estadoLote}
@@ -444,7 +467,7 @@ export default function Renombrador({ activa, barra }: Props) {
                   )}
                 </div>
 
-                {datosPrevia && <Planilla datos={datosPrevia} />}
+                {datosPrevia && <Planilla datos={datosPrevia} valores={valoresListos ? valoresLote : null} />}
                 {archivos.length > 0 && (
                   <ListaZip
                     archivos={archivos}
@@ -504,7 +527,7 @@ export default function Renombrador({ activa, barra }: Props) {
                     conPendientes={avisosUltimo > 0}
                   />
                 </div>
-                <PanelResultado resumen={ultimo.resumen} />
+                <PanelResultado resumen={ultimo.resumen} total={ultimo.total} />
               </section>
             )}
           </div>
@@ -514,7 +537,7 @@ export default function Renombrador({ activa, barra }: Props) {
               className="lg:col-start-2 xl:sticky xl:top-5 xl:col-start-3 xl:pl-5"
               aria-label="Vista previa del lote"
             >
-              <VistaPrevia eps={eps} estado={estadoPrevia} />
+              <VistaPrevia eps={eps} estado={estadoPrevia} total={totalLote} />
             </aside>
           )}
         </div>

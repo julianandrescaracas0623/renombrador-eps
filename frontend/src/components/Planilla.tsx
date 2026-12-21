@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { Previsualizacion } from '../api'
 import { AVISOS, problemas } from '../avisos'
 import { boton } from '../estilos'
+import type { ValorFactura } from '../valores'
+import { formatoPesos } from '../valores'
 import ListaAvisos from './ListaAvisos'
 
 /** Columnas de conteo y el texto de "faltantes" del servidor que las marca. */
@@ -14,8 +16,21 @@ const COLUMNAS: { clave: 'pdf' | 'rips' | 'cuv' | 'xml'; titulo: string; falta: 
 
 const MIN_FILAS = 12
 
-export default function Planilla({ datos }: { datos: Previsualizacion }) {
+export default function Planilla({
+  datos,
+  valores,
+}: {
+  datos: Previsualizacion
+  /** null mientras se leen los XML */
+  valores: Record<string, ValorFactura> | null
+}) {
   const [todas, setTodas] = useState(false)
+
+  function valorDe(factura: string) {
+    if (valores === null) return '…'
+    const v = valores[factura.toUpperCase()]
+    return v ? formatoPesos.format(v.valor) : <span className="text-gris">Sin XML</span>
+  }
 
   const filas = datos.facturas.map((f) => ({ ...f, problema: problemas(f, datos) }))
   // Primero lo que hay que resolver
@@ -43,6 +58,9 @@ export default function Planilla({ datos }: { datos: Previsualizacion }) {
                   {c.titulo}
                 </th>
               ))}
+              <th scope="col" className="px-1.5 py-2 text-right font-semibold sm:px-3">
+                Valor
+              </th>
               <th scope="col" className="py-2 pl-4 font-semibold sm:pl-8">Estado</th>
             </tr>
           </thead>
@@ -61,6 +79,9 @@ export default function Planilla({ datos }: { datos: Previsualizacion }) {
                     </td>
                   )
                 })}
+                <td className={`px-1.5 text-right whitespace-nowrap sm:px-3 ${f.problema ? 'text-gris' : ''}`}>
+                  {valorDe(f.factura)}
+                </td>
                 <td className="py-1.5 pl-4 sm:pl-8">
                   {f.problema ? (
                     // Se resalta aquí solo si ninguna columna ya muestra qué falta

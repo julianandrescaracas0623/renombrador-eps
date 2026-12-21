@@ -20,8 +20,8 @@ function obtenerTemaInicial(): Tema {
 }
 
 const RUTAS = [
-  { ruta: '/', titulo: 'Renombrador', documento: 'Renombrador de soportes · Renombrador EPS' },
-  { ruta: '/copagos', titulo: 'Copagos', documento: 'Calculadora de copagos · Renombrador EPS' },
+  { ruta: '/', titulo: 'Radicación', documento: 'Radi: cuentas médicas listas para radicar' },
+  { ruta: '/copagos', titulo: 'Copagos', documento: 'Calculadora de copagos · Radi' },
 ] as const
 
 export default function App() {
@@ -46,7 +46,7 @@ export default function App() {
 
   // Al cambiar de ruta: título de la pestaña y foco en el encabezado de la página
   useEffect(() => {
-    document.title = actual?.documento ?? 'Página no encontrada · Renombrador EPS'
+    document.title = actual?.documento ?? 'Página no encontrada · Radi'
 
     if (primeraCarga.current) {
       primeraCarga.current = false
@@ -66,7 +66,7 @@ export default function App() {
 
       <header className="bg-barra text-white [--accion:#ffffff]">
         <div className="mx-auto flex max-w-[100rem] flex-wrap items-end gap-x-2 px-4 sm:gap-x-10 pt-3 lg:px-8">
-          <p className="pb-3 text-lg leading-7 font-bold font-stretch-110%">Renombrador EPS</p>
+          <p className="pb-3 text-lg leading-7 font-bold font-stretch-110%">Radi</p>
 
           <nav aria-label="Módulos" className="order-last basis-full sm:order-none sm:basis-auto">
             <ul className="flex gap-1">

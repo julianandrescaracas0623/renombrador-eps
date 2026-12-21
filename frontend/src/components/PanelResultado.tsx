@@ -1,10 +1,13 @@
 import type { ResumenArchivo } from '../api'
 import { AVISOS } from '../avisos'
 import { resumenPlegable } from '../estilos'
+import type { TotalLote } from '../valores'
 import ListaAvisos from './ListaAvisos'
+import ValorLote from './ValorLote'
 
 interface Props {
   resumen: ResumenArchivo[]
+  total?: TotalLote
 }
 
 function sumar(resumen: ResumenArchivo[], campo: 'facturas_totales' | 'zips_generados' | 'archivos_omitidos'): number | null {
@@ -12,7 +15,7 @@ function sumar(resumen: ResumenArchivo[], campo: 'facturas_totales' | 'zips_gene
   return conCampo.length > 0 ? conCampo.reduce((acc, r) => acc + (r[campo] ?? 0), 0) : null
 }
 
-export default function PanelResultado({ resumen }: Props) {
+export default function PanelResultado({ resumen, total }: Props) {
   const totalPdfs = resumen.reduce((acc, r) => acc + (r.pdfs_totales ?? 0), 0)
   const totalRenombrados = resumen.reduce((acc, r) => acc + (r.pdfs_renombrados ?? 0), 0)
   const totalConflictos = resumen.reduce((acc, r) => acc + (r.conflictos_duplicados ?? 0), 0)
@@ -43,6 +46,7 @@ export default function PanelResultado({ resumen }: Props) {
 
   return (
     <div className="space-y-6">
+      {total && <ValorLote total={total} procesado />}
       <dl className="flex flex-wrap gap-x-6 gap-y-3">
         {cifras.map((c) => (
           <div key={c.etiqueta} className="flex flex-col-reverse">

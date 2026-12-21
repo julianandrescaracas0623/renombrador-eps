@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { campo } from '../estilos'
 import { digitosEnteros, formatearPesos, MAX_DIGITOS, parsearPesos, soloDigitos } from './calculo'
 
 interface Props {
@@ -49,18 +50,19 @@ export default function CampoPesos({ id, etiqueta, ayuda, valor, onCambiar, erro
   const idError = `${id}-error`
 
   return (
-    <div className={`campo-pesos ${error ? 'con-error' : ''}`}>
-      <label htmlFor={id} className="etiqueta">
+    <div>
+      <label htmlFor={id} className="font-semibold">
         {etiqueta}
       </label>
-      <div className="campo-pesos-control">
-        <span className="campo-pesos-prefijo" aria-hidden="true">
+      <div className="relative mt-1.5">
+        <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-xl text-gris" aria-hidden="true">
           $
         </span>
         <input
           ref={inputRef}
           id={id}
           type="text"
+          className={`${campo} h-13 pr-4 pl-9 text-right text-xl font-semibold tabular-nums placeholder:font-normal`}
           inputMode="numeric"
           autoComplete="off"
           placeholder={placeholder}
@@ -98,21 +100,18 @@ export default function CampoPesos({ id, etiqueta, ayuda, valor, onCambiar, erro
             onCambiar(pegado)
           }}
         />
-        <span className="campo-pesos-sufijo" aria-hidden="true">
-          COP
-        </span>
       </div>
       {error && (
-        <p className="campo-error" id={idError}>
+        <p className="mt-1.5 font-semibold text-sobre-falta" id={idError}>
           {error}
         </p>
       )}
       {excedido && valor !== null && (
-        <p className="campo-aviso" role="status">
+        <p className="mt-1.5" role="status">
           Máximo {MAX_DIGITOS} dígitos: se conservaron los primeros {MAX_DIGITOS}.
         </p>
       )}
-      <p className="campo-ayuda" id={idAyuda}>
+      <p className="mt-1.5 text-sm text-gris" id={idAyuda}>
         {ayuda}
       </p>
     </div>

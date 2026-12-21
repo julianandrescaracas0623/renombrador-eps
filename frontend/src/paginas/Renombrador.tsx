@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { DragEvent } from 'react'
+import { createPortal } from 'react-dom'
 import type { EpsConfig, SolicitudPrevisualizacion } from '../api'
 import {
   descargarResultado,
@@ -9,29 +10,26 @@ import {
   procesarArchivos,
   ResultadoExpirado,
 } from '../api'
-import { contarAvisos } from '../avisos'
+import { contarAvisos, problemas } from '../avisos'
 import EditorMapeo from '../components/EditorMapeo'
 import type { ParPrefijo } from '../components/EditorMapeo'
-import EstructuraSalida from '../components/EstructuraSalida'
 import Historial from '../components/Historial'
+import ListaZip from '../components/ListaZip'
+import MensajeError from '../components/MensajeError'
 import ModalConfirmacion from '../components/ModalConfirmacion'
 import PanelResultado from '../components/PanelResultado'
-import PreRevision from '../components/PreRevision'
-import type { EstadoPrevia } from '../components/PreRevision'
+import Planilla from '../components/Planilla'
+import Sello from '../components/Sello'
 import SelectorEps from '../components/SelectorEps'
-import SubidaArchivos, { LIMITE_BYTES } from '../components/SubidaArchivos'
-import { descripcionEps, nombreCategoria } from '../eps'
+import VistaPrevia from '../components/VistaPrevia'
+import type { EstadoPrevia } from '../components/VistaPrevia'
+import ZonaSubida from '../components/ZonaSubida'
+import { descripcionEps } from '../eps'
+import { boton } from '../estilos'
 import type { EntradaHistorial } from '../historial'
-import { cargarHistorial, estaDisponible, formatearTamano, guardarHistorial, textoExpiracion } from '../historial'
-import {
-  IconCerrar,
-  IconCheck,
-  IconCheckCirculo,
-  IconDownload,
-  IconHistorial,
-  IconSpinner,
-  IconWarning,
-} from '../icons'
+import { cargarHistorial, estaDisponible, guardarHistorial, textoExpiracion } from '../historial'
+import { IconSpinner } from '../icons'
+import { agregarZips, LIMITE_BYTES } from '../subida'
 import type { IndiceZip } from '../zipIndice'
 import { claveArchivo, contarTipos, leerIndiceZip } from '../zipIndice'
 
@@ -52,41 +50,13 @@ function objetoAMapeo(mapeo: Record<string, string>): ParPrefijo[] {
   return pares.length > 0 ? pares : [{ origen: '', destino: '' }]
 }
 
-interface PasoProps {
-  numero: number
-  titulo: string
-  completo: boolean
-  id: string
-  accion?: ReactNode
-  children: ReactNode
-}
-
-/** Fila numerada del lote: hace de indicador de progreso sin ocupar espacio extra. */
-function Paso({ numero, titulo, completo, id, accion, children }: PasoProps) {
-  return (
-    <div className="lote-paso" id={id}>
-      <span className={`paso-numero ${completo ? 'completo' : ''}`} aria-hidden="true">
-        {completo ? <IconCheck size={13} /> : numero}
-      </span>
-      <div className="lote-paso-cuerpo">
-        <div className="lote-paso-cabecera">
-          <h3 id={`${id}-titulo`}>
-            {titulo}
-            <span className="sr-only">{completo ? ' (listo)' : ' (pendiente)'}</span>
-          </h3>
-          {accion}
-        </div>
-        {children}
-      </div>
-    </div>
-  )
-}
-
 interface Props {
   activa: boolean
+  /** Espacio de la barra superior para las acciones de esta página */
+  barra: HTMLElement | null
 }
 
-export default function Renombrador({ activa }: Props) {
+export default function Renombrador({ activa, barra }: Props) {
   const [estado, setEstado] = useState<Estado>('cargando')
   const [epsList, setEpsList] = useState<EpsConfig[]>([])
   const [epsSeleccionada, setEpsSeleccionada] = useState('')
@@ -106,6 +76,9 @@ export default function Renombrador({ activa }: Props) {
   const [ahora, setAhora] = useState(() => Date.now())
   const resultadoRef = useRef<HTMLHeadingElement>(null)
   const leyendo = useRef(new Set<string>())
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [arrastrando, setArrastrando] = useState(false)
+  const [nota, setNota] = useState<string | null>(null)
 
   useEffect(() => guardarHistorial(historial), [historial])
 
@@ -160,7 +133,6 @@ export default function Renombrador({ activa }: Props) {
   const eps = epsList.find((e) => e.id === epsSeleccionada)
   const mapeoTexto = mapeoATexto(mapeo)
   const mapeoModificado = eps ? mapeoTexto !== mapeoATexto(objetoAMapeo(eps.mapeo_default)) : false
-  const reglasActivas = paresValidos(mapeo).length
   const tamanoTotal = archivos.reduce((acc, a) => acc + a.size, 0)
   const procesando = estado === 'procesando'
   const ultimo = historial.find((e) => e.id === ultimoId) ?? null
@@ -221,6 +193,30 @@ export default function Renombrador({ activa }: Props) {
   function cambiarArchivos(lista: File[]) {
     setArchivos(lista)
     setError(null)
+    setNota(null)
+  }
+
+  function agregar(lista: FileList | null) {
+    if (!lista || procesando) return
+    const resultado = agregarZips(archivos, Array.from(lista))
+    cambiarArchivos(resultado.archivos)
+    setNota(resultado.nota)
+  }
+
+  /** Toda la hoja recibe los ZIP que se sueltan encima. */
+  const soltar = {
+    onDragOver: (e: DragEvent) => {
+      e.preventDefault()
+      if (!procesando && e.dataTransfer.types.includes('Files')) setArrastrando(true)
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setArrastrando(false)
+    },
+    onDrop: (e: DragEvent) => {
+      e.preventDefault()
+      setArrastrando(false)
+      agregar(e.dataTransfer.files)
+    },
   }
 
   function seleccionarEps(id: string) {
@@ -304,209 +300,222 @@ export default function Renombrador({ activa }: Props) {
   const avisosUltimo = ultimo ? contarAvisos(ultimo.resumen) : 0
   const ultimoDisponible = ultimo ? estaDisponible(ultimo, ahora) : false
 
+  const datosPrevia = estadoPrevia?.tipo === 'ok' ? estadoPrevia.datos : null
+  const totalFacturas = datosPrevia?.facturas.length ?? 0
+  const porCompletar = datosPrevia ? datosPrevia.facturas.filter((f) => problemas(f, datosPrevia)).length : 0
+  const excede = tamanoTotal > LIMITE_BYTES
+
+  let estadoLote = ''
+  if (procesando) estadoLote = 'Subiendo y renombrando los archivos. No cierres esta pestaña.'
+  else if (archivos.length === 0) estadoLote = eps ? descripcionEps(eps) : ''
+  else if (estadoPrevia?.tipo === 'cargando') estadoLote = 'Revisando los ZIP…'
+  else if (datosPrevia)
+    estadoLote = `${totalFacturas.toLocaleString('es-CO')} factura${totalFacturas === 1 ? '' : 's'}, ${
+      porCompletar === 0 ? 'todas completas' : `${porCompletar.toLocaleString('es-CO')} por completar`
+    }`
+
   return (
-    <section className="pagina" hidden={!activa} aria-labelledby="titulo-renombrador">
-      <header className="pagina-encabezado">
-        <div className="pagina-encabezado-texto">
-          <h1 id="titulo-renombrador" tabIndex={-1}>
-            Renombrador de soportes
-          </h1>
-          <p className="pagina-descripcion">
-            Elige la aseguradora, sube los ZIP y descarga los soportes renombrados, listos para radicar.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="boton boton-secundario"
-          onClick={abrirHistorial}
-          aria-haspopup="dialog"
-          aria-expanded={historialVisible}
-        >
-          <IconHistorial size={17} />
-          Historial
-          {historial.length > 0 && <span className="insignia">{historial.length}</span>}
-        </button>
-      </header>
+    <section hidden={!activa} aria-labelledby="titulo-renombrador" className="flex flex-1 flex-col">
+      {activa &&
+        barra &&
+        createPortal(
+          <button
+            type="button"
+            className="h-9 rounded-sm px-3 font-semibold text-white/85 transition-colors hover:bg-white/12 hover:text-white"
+            onClick={abrirHistorial}
+            aria-haspopup="dialog"
+            aria-expanded={historialVisible}
+          >
+            Historial{historial.length > 0 && ` (${historial.length})`}
+          </button>,
+          barra,
+        )}
 
       {estado === 'cargando' && (
-        <div className="tarjeta estado-pagina" role="status">
-          <IconSpinner size={24} />
-          <p>Cargando aseguradoras…</p>
-        </div>
+        <p className="mx-auto flex w-full max-w-[100rem] items-center gap-3 px-4 py-16 text-gris lg:px-8" role="status">
+          <IconSpinner size={18} /> Cargando aseguradoras…
+        </p>
       )}
 
       {estado === 'error-inicial' && (
-        <div className="tarjeta estado-pagina estado-error" role="alert">
-          <span className="estado-icono">
-            <IconWarning size={22} />
-          </span>
-          <p className="estado-titulo">No se pudo conectar con el servidor</p>
-          <p className="estado-texto">{error}</p>
-          <button type="button" className="boton boton-primario" onClick={reintentar}>
+        <div className="mx-auto w-full max-w-[100rem] px-4 py-16 lg:px-8" role="alert">
+          <p className="text-2xl font-bold">No se pudo conectar con el servidor</p>
+          <p className="mt-2 mb-6 text-gris">{error}</p>
+          <button type="button" className={boton.primario} onClick={reintentar}>
             Reintentar
           </button>
         </div>
       )}
 
-      {(estado === 'listo' || estado === 'procesando') && (
-        <div className="renombrador-grid">
-          <div className="flujo">
-            <section className="tarjeta lote" aria-labelledby="lote-titulo">
-              <h2 id="lote-titulo" className="sr-only">
-                Nuevo lote
-              </h2>
+      {(estado === 'listo' || procesando) && (
+        <div className="mx-auto grid w-full max-w-[100rem] flex-1 content-start items-start gap-y-5 px-4 py-6 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:px-8 xl:grid-cols-[15.5rem_minmax(0,1fr)_21.5rem]">
+          <aside className="space-y-8 lg:pt-5" aria-label="Aseguradora y reglas">
+            <SelectorEps
+              epsList={epsList}
+              epsSeleccionada={epsSeleccionada}
+              onCambiar={seleccionarEps}
+              deshabilitado={procesando}
+            />
+            <div className="lg:pr-5 lg:pl-3">
+              <EditorMapeo
+                pares={mapeo}
+                onCambiar={setMapeo}
+                modificado={mapeoModificado}
+                onRestablecer={() => eps && setMapeo(objetoAMapeo(eps.mapeo_default))}
+                deshabilitado={procesando}
+              />
+            </div>
+          </aside>
 
-              <Paso numero={1} titulo="Aseguradora" completo={Boolean(eps)} id="paso-aseguradora">
-                <SelectorEps
-                  epsList={epsList}
-                  epsSeleccionada={epsSeleccionada}
-                  onCambiar={seleccionarEps}
-                  deshabilitado={procesando}
-                />
-              </Paso>
+          <div className="flex min-w-0 flex-col gap-5">
+            <div
+              className={`relative flex flex-col rounded-md bg-hoja ${ultimo ? '' : 'lg:min-h-[27rem]'} ${arrastrando ? 'after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-md after:border-3 after:border-dashed after:border-accion after:bg-accion/10' : ''}`}
+              {...soltar}
+            >
+              <input
+                ref={inputRef}
+                type="file"
+                accept=".zip,application/zip"
+                multiple
+                hidden
+                onChange={(e) => {
+                  agregar(e.target.files)
+                  // Se reinicia para que volver a elegir el mismo ZIP dispare onChange
+                  e.target.value = ''
+                }}
+              />
 
-              <Paso numero={2} titulo="Reglas de renombrado" completo={reglasActivas > 0} id="paso-reglas">
-                <EditorMapeo
-                  pares={mapeo}
-                  onCambiar={setMapeo}
-                  modificado={mapeoModificado}
-                  onRestablecer={() => eps && setMapeo(objetoAMapeo(eps.mapeo_default))}
-                  deshabilitado={procesando}
-                />
-              </Paso>
+              {/* Encabezado fijo: el botón de renombrar siempre a la vista aunque la planilla sea larga */}
+              <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-t-md border-b border-linea bg-hoja px-5 py-4 lg:px-7">
+                <div className="min-w-0 flex-1 basis-64">
+                  <h1
+                    id="titulo-renombrador"
+                    tabIndex={-1}
+                    className="text-2xl leading-tight font-bold focus:outline-none"
+                  >
+                    {eps ? `Soportes para ${eps.nombre}` : 'Renombrador de soportes'}
+                  </h1>
+                  <p className="mt-1 max-w-[75ch] text-gris tabular-nums" role="status">
+                    {estadoLote}
+                  </p>
+                </div>
 
-              <Paso numero={3} titulo="Archivos del lote" completo={archivos.length > 0} id="paso-archivos">
-                <SubidaArchivos
-                  archivos={archivos}
-                  onCambiar={cambiarArchivos}
-                  deshabilitado={procesando}
-                  indices={indices}
-                />
-              </Paso>
-            </section>
+                {archivos.length > 0 && (
+                  <button
+                    type="button"
+                    className={boton.primario}
+                    onClick={() => void procesar()}
+                    disabled={procesando || !eps || excede}
+                  >
+                    {procesando && <IconSpinner size={17} />}
+                    {procesando ? 'Renombrando…' : 'Renombrar lote'}
+                  </button>
+                )}
 
-            {ultimo && (
-              <section className="tarjeta tarjeta-resultado" id="paso-resultado" aria-labelledby="resultado-titulo">
-                <header className="resultado-encabezado">
-                  <span className={`resultado-icono ${avisosUltimo > 0 ? 'con-avisos' : ''}`}>
-                    {avisosUltimo > 0 ? <IconWarning size={20} /> : <IconCheckCirculo size={22} />}
-                  </span>
-                  <div className="resultado-titulos">
-                    <h2 id="resultado-titulo" tabIndex={-1} ref={resultadoRef}>
-                      Lote procesado · {ultimo.eps}
-                    </h2>
-                    <p>
-                      {avisosUltimo > 0
-                        ? 'Listo para descargar. Revisa las observaciones antes de radicar.'
-                        : 'Listo para descargar y radicar.'}{' '}
-                      {ultimoDisponible ? `La descarga ${textoExpiracion(ultimo, ahora)}.` : 'La descarga expiró.'}
+                {procesando && (
+                  <div className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden" aria-hidden="true">
+                    <div className="h-full w-1/3 animate-avance bg-accion" />
+                  </div>
+                )}
+              </header>
+
+              <div className="flex flex-1 flex-col gap-6 px-5 py-5 lg:px-7">
+                {error && <MensajeError>{error}</MensajeError>}
+                {excede && !error && (
+                  <MensajeError>El lote supera 2,5 GB. Quita algunos ZIP y procésalos en otro lote.</MensajeError>
+                )}
+                {ilegibles.length > 0 && (
+                  <MensajeError>
+                    No se pudo leer {ilegibles.join(', ')}. Puede estar dañado: quítalo o descárgalo de nuevo.
+                  </MensajeError>
+                )}
+
+                <div className={archivos.length === 0 ? 'flex flex-1 flex-col' : ''}>
+                  <ZonaSubida
+                    onElegir={() => inputRef.current?.click()}
+                    deshabilitado={procesando}
+                    compacta={archivos.length > 0}
+                  />
+                  {nota && (
+                    <p className="mt-2 text-gris" role="status">
+                      {nota}
                     </p>
-                  </div>
-                  <div className="resultado-acciones">
-                    {ultimoDisponible && (
-                      <button
-                        type="button"
-                        className="boton boton-primario"
-                        onClick={() => void descargar(ultimo, false)}
-                        disabled={descargando === ultimo.id}
-                      >
-                        {descargando === ultimo.id ? <IconSpinner size={17} /> : <IconDownload size={17} />}
-                        Descargar ZIP
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="boton-icono"
-                      onClick={() => setUltimoId(null)}
-                      aria-label="Ocultar resultado"
-                      title="Ocultar (sigue en el historial)"
+                  )}
+                </div>
+
+                {datosPrevia && <Planilla datos={datosPrevia} />}
+                {archivos.length > 0 && (
+                  <ListaZip
+                    archivos={archivos}
+                    onCambiar={cambiarArchivos}
+                    deshabilitado={procesando}
+                    indices={indices}
+                  />
+                )}
+              </div>
+            </div>
+
+            {/* Recién procesado va arriba; si ya hay otro lote en curso, debajo */}
+            {ultimo && (
+              <section
+                className={`rounded-md bg-hoja px-5 py-6 lg:px-7 ${archivos.length === 0 ? '-order-1' : ''}`}
+                aria-labelledby="resultado-titulo"
+              >
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-6">
+                  <div className="flex-1 basis-72">
+                    <h2
+                      id="resultado-titulo"
+                      tabIndex={-1}
+                      ref={resultadoRef}
+                      className="text-2xl leading-tight font-bold focus:outline-none"
                     >
-                      <IconCerrar size={17} />
-                    </button>
+                      Lote renombrado
+                    </h2>
+                    <p className="mt-1 mb-5 max-w-[60ch] text-gris">
+                      {avisosUltimo > 0
+                        ? 'Revisa las observaciones antes de radicar.'
+                        : 'Los archivos están listos para radicar.'}{' '}
+                      {ultimoDisponible
+                        ? `La descarga ${textoExpiracion(ultimo, ahora)} y queda en el historial.`
+                        : 'La descarga expiró.'}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {ultimoDisponible && (
+                        <button
+                          type="button"
+                          className={boton.primario}
+                          onClick={() => void descargar(ultimo, false)}
+                          disabled={descargando === ultimo.id}
+                        >
+                          {descargando === ultimo.id && <IconSpinner size={17} />}
+                          Descargar ZIP
+                        </button>
+                      )}
+                      <button type="button" className={boton.secundario} onClick={() => setUltimoId(null)}>
+                        Ocultar resultado
+                      </button>
+                    </div>
                   </div>
-                </header>
+                  <Sello
+                    titulo={avisosUltimo > 0 ? 'Con pendientes' : 'Listo para radicar'}
+                    eps={ultimo.eps}
+                    fecha={ultimo.fecha}
+                    conPendientes={avisosUltimo > 0}
+                  />
+                </div>
                 <PanelResultado resumen={ultimo.resumen} />
               </section>
             )}
           </div>
 
-          <aside className="resumen-lote" aria-labelledby="resumen-titulo">
-            <div className="tarjeta resumen-tarjeta">
-              <h2 id="resumen-titulo" className="resumen-titulo">
-                Resumen del lote
-              </h2>
-
-              {eps && (
-                <div className="resumen-eps">
-                  <div className="resumen-eps-linea">
-                    <p className="resumen-eps-nombre">{eps.nombre}</p>
-                    <span className={`etiqueta-categoria etiqueta-${eps.categoria ?? 'eps'}`}>
-                      {nombreCategoria(eps)}
-                    </span>
-                  </div>
-                  <p className="resumen-eps-descripcion">{descripcionEps(eps)}</p>
-                </div>
-              )}
-
-              {eps?.estructura && eps.estructura.length > 0 && (
-                <details className="resumen-estructura" open={archivos.length === 0 ? true : undefined}>
-                  <summary>Así quedará la descarga</summary>
-                  <EstructuraSalida lineas={eps.estructura} />
-                </details>
-              )}
-
-              {estadoPrevia && <PreRevision estado={estadoPrevia} ilegibles={ilegibles} />}
-
-              <dl className="resumen-datos">
-                <div>
-                  <dt>Reglas</dt>
-                  <dd>{reglasActivas}</dd>
-                </div>
-                <div>
-                  <dt>ZIP</dt>
-                  <dd>{archivos.length}</dd>
-                </div>
-                <div>
-                  <dt>Tamaño</dt>
-                  <dd>{archivos.length > 0 ? formatearTamano(tamanoTotal) : '—'}</dd>
-                </div>
-              </dl>
-
-              {/* Pie fijo: el botón de procesar siempre visible aunque el resumen sea largo */}
-              <div className="resumen-pie">
-                {error && (
-                  <p className="alerta alerta-error" role="alert">
-                    <IconWarning size={16} />
-                    <span>{error}</span>
-                  </p>
-                )}
-
-                <button
-                  type="button"
-                  className="boton boton-primario boton-grande boton-bloque"
-                  onClick={() => void procesar()}
-                  disabled={procesando || !eps}
-                  aria-describedby="procesar-ayuda"
-                >
-                  {procesando ? (
-                    <>
-                      <IconSpinner size={18} /> Procesando…
-                    </>
-                  ) : (
-                    'Procesar y generar descarga'
-                  )}
-                </button>
-                <p className="resumen-ayuda" id="procesar-ayuda" aria-live="polite">
-                  {procesando
-                    ? 'Subiendo y procesando los archivos. No cierres esta pestaña.'
-                    : archivos.length === 0
-                      ? 'Agrega al menos un ZIP para continuar.'
-                      : 'El resultado se guarda en el historial durante 24 horas.'}
-                </p>
-                {procesando && <div className="barra-indeterminada" aria-hidden="true" />}
-              </div>
-            </div>
-          </aside>
+          {eps && (
+            <aside
+              className="lg:col-start-2 xl:sticky xl:top-5 xl:col-start-3 xl:pl-5"
+              aria-label="Vista previa del lote"
+            >
+              <VistaPrevia eps={eps} estado={estadoPrevia} />
+            </aside>
+          )}
         </div>
       )}
 

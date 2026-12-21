@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { IconTrash } from '../icons'
+import { boton } from '../estilos'
 
 interface Props {
   abierto: boolean
@@ -45,7 +45,7 @@ export default function ModalConfirmacion({
   return (
     <dialog
       ref={dialogRef}
-      className="modal"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-md bg-hoja text-tinta shadow-2xl backdrop:bg-black/50"
       aria-labelledby="modal-titulo"
       aria-describedby="modal-mensaje"
       onCancel={(e) => {
@@ -57,20 +57,19 @@ export default function ModalConfirmacion({
         if (e.target === e.currentTarget) onCancelar()
       }}
     >
-      <div className="modal-caja">
-        <span className="modal-icono" aria-hidden="true">
-          <IconTrash size={20} />
-        </span>
-        <div className="modal-texto">
-          <h2 id="modal-titulo">{titulo}</h2>
-          <p id="modal-mensaje">{mensaje}</p>
-        </div>
+      <div className="p-6">
+        <h2 id="modal-titulo" className="text-xl font-bold">
+          {titulo}
+        </h2>
+        <p id="modal-mensaje" className="mt-2 text-gris">
+          {mensaje}
+        </p>
 
-        <div className="modal-acciones">
-          <button type="button" className="boton boton-secundario" onClick={onCancelar} autoFocus>
+        <div className="mt-6 flex justify-end gap-3">
+          <button type="button" className={boton.secundario} onClick={onCancelar} autoFocus>
             Cancelar
           </button>
-          <button type="button" className="boton boton-peligro" onClick={onConfirmar}>
+          <button type="button" className={boton.peligro} onClick={onConfirmar}>
             {textoConfirmar}
           </button>
         </div>

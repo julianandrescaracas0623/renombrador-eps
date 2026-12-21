@@ -37,7 +37,7 @@ Al procesar un lote, la herramienta:
 
 Los resultados quedan en un historial y se pueden volver a descargar durante 24 horas.
 
-Por dentro, la herramienta está hecha con Python (Flask) en el servidor y React en la página web, y se publica con Docker.
+Por dentro, la herramienta está hecha con Python (Flask) en el servidor y React con Tailwind CSS en la página web, y se publica con Docker.
 
 ## EPS disponibles
 

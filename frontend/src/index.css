@@ -1,168 +1,109 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
 /*
- * Tokens de diseño. La paleta de colores es la misma de siempre; se agregan
- * solo los colores "sobre primario/peligro" (texto encima de un botón lleno)
- * para que el contraste se cumpla también en modo oscuro.
+ * Paleta tomada del logo de la IPS: azul para las acciones y el rojo vinotinto
+ * solo para lo que falta o falla. La hoja blanca (hoja) va sobre la mesa (mesa) y
+ * las aseguradoras y los módulos son pestañas que se unen a ella.
  */
 :root {
-  --color-fondo: #f8fafc;
-  --color-superficie: #ffffff;
-  --color-texto: #1e293b;
-  --color-texto-suave: #64748b;
-  --color-primario: #2563eb;
-  --color-primario-hover: #1d4ed8;
-  --color-primario-suave: #eaf1fe;
-  --color-borde: #e2e8f0;
-  --color-exito: #16a34a;
-  --color-error: #d64545;
-  --color-alerta: #92400e;
-  --color-alerta-fondo: #fdf6e3;
-  --color-alerta-borde: #eab308;
-  --color-sobre-primario: #ffffff;
-  --color-sobre-peligro: #ffffff;
-  --sombra-tarjeta: 0 1px 2px rgba(30, 41, 59, 0.05), 0 8px 24px rgba(30, 41, 59, 0.05);
-  --sombra-flotante: 0 12px 40px rgba(30, 41, 59, 0.16);
-  /* Verde del éxito llevado hacia el color del texto: legible en textos pequeños */
-  --color-exito-texto: color-mix(in srgb, var(--color-exito) 72%, var(--color-texto));
   color-scheme: light;
-
-  --fuente: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
-  --fuente-titulos: 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-  --fuente-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace;
-
-  --radio-sm: 6px;
-  --radio: 10px;
-  --radio-lg: 14px;
-  --radio-xl: 18px;
-
-  --transicion: 0.16s ease;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --color-fondo: #0b1220;
-    --color-superficie: #121b2e;
-    --color-texto: #e2e8f0;
-    --color-texto-suave: #94a3b8;
-    --color-primario: #60a5fa;
-    --color-primario-hover: #93c5fd;
-    --color-primario-suave: #15274a;
-    --color-borde: #22304a;
-    --color-exito: #4ade80;
-    --color-error: #f87171;
-    --color-alerta: #fbbf24;
-    --color-alerta-fondo: #261d0b;
-    --color-alerta-borde: #a16207;
-    --color-sobre-primario: #0b1220;
-    --color-sobre-peligro: #0b1220;
-    --sombra-tarjeta: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(2, 6, 23, 0.35);
-    --sombra-flotante: 0 24px 64px rgba(2, 6, 23, 0.7);
-    color-scheme: dark;
-  }
+  --mesa: #e8eef3;
+  --hoja: #ffffff;
+  --tinta: #15212b;
+  --gris: #51626f;
+  --linea: #ccd7df;
+  --barra: #0c426c;
+  --accion: #0b629f;
+  --accion-fuerte: #084a79;
+  --sobre-accion: #ffffff;
+  --falta: #fbe6e4;
+  --falta-fuerte: #d98f8a;
+  --sobre-falta: #a80000;
 }
 
 :root[data-theme='dark'] {
-  --color-fondo: #0b1220;
-  --color-superficie: #121b2e;
-  --color-texto: #e2e8f0;
-  --color-texto-suave: #94a3b8;
-  --color-primario: #60a5fa;
-  --color-primario-hover: #93c5fd;
-  --color-primario-suave: #15274a;
-  --color-borde: #22304a;
-  --color-exito: #4ade80;
-  --color-error: #f87171;
-  --color-alerta: #fbbf24;
-  --color-alerta-fondo: #261d0b;
-  --color-alerta-borde: #a16207;
-  --color-sobre-primario: #0b1220;
-  --color-sobre-peligro: #0b1220;
-  --sombra-tarjeta: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(2, 6, 23, 0.35);
-  --sombra-flotante: 0 24px 64px rgba(2, 6, 23, 0.7);
   color-scheme: dark;
+  --mesa: #0e151b;
+  --hoja: #18222b;
+  --tinta: #e3eaf0;
+  --gris: #9fb0bd;
+  --linea: #32414d;
+  --barra: #0b2c47;
+  --accion: #74bdf2;
+  --accion-fuerte: #9ed2f8;
+  --sobre-accion: #08192a;
+  --falta: #47201e;
+  --falta-fuerte: #a2504a;
+  --sobre-falta: #ffb3ab;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+@theme inline {
+  --color-mesa: var(--mesa);
+  --color-hoja: var(--hoja);
+  --color-tinta: var(--tinta);
+  --color-gris: var(--gris);
+  --color-linea: var(--linea);
+  --color-barra: var(--barra);
+  --color-accion: var(--accion);
+  --color-accion-fuerte: var(--accion-fuerte);
+  --color-sobre-accion: var(--sobre-accion);
+  --color-falta: var(--falta);
+  --color-falta-fuerte: var(--falta-fuerte);
+  --color-sobre-falta: var(--sobre-falta);
+  --font-sans: 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
+  --animate-sello: sello 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  --animate-avance: avance 1.3s ease-in-out infinite;
 }
 
-html {
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
+@keyframes sello {
+  from {
+    opacity: 0;
+    scale: 1.35;
+  }
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: var(--color-fondo);
-  color: var(--color-texto);
-  font-family: var(--fuente);
-  font-size: 15px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  transition: background var(--transicion), color var(--transicion);
+@keyframes avance {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 300% 0;
+  }
 }
 
-h1,
-h2,
-h3,
-h4 {
-  font-family: var(--fuente-titulos);
-  line-height: 1.25;
-  margin: 0;
+@layer base {
+  body {
+    @apply min-h-dvh bg-mesa text-[0.9375rem] leading-normal text-tinta antialiased;
+  }
+
+  /* Tailwind deja los botones con cursor de flecha */
+  button:not(:disabled),
+  summary,
+  label:has(input:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accion);
+    outline-offset: 2px;
+  }
+
+  input[type='radio'],
+  input[type='checkbox'] {
+    accent-color: var(--accion);
+  }
 }
 
-p {
-  margin: 0;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-button:disabled {
-  cursor: not-allowed;
-}
-
-code,
-kbd,
-pre {
-  font-family: var(--fuente-mono);
-}
-
-/* Foco visible y consistente en toda la app (solo con teclado) */
-:focus-visible {
-  outline: 2px solid var(--color-primario);
-  outline-offset: 2px;
-}
-
-:focus:not(:focus-visible) {
-  outline: none;
-}
-
-[hidden] {
-  display: none !important;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
+/* Nombres de archivo y prefijos: la misma familia, más angosta y con números alineados */
+@utility nombre {
+  font-stretch: 88%;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -172,6 +113,5 @@ pre {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }

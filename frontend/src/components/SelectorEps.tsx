@@ -13,16 +13,7 @@ const CATEGORIAS: { id: CategoriaEps; titulo: string }[] = [
   { id: 'prepagada', titulo: 'Medicina prepagada' },
 ]
 
-function monograma(nombre: string): string {
-  const palabras = nombre.split(/\s+/).filter(Boolean)
-  if (palabras.length > 1) return (palabras[0][0] + palabras[1][0]).toUpperCase()
-  const palabra = palabras[0] ?? '?'
-  // Siglas cortas (SOS) completas; el resto, dos letras (FOMAG → FO, Coomeva → CO)
-  if (palabra === palabra.toUpperCase() && palabra.length <= 3) return palabra
-  return palabra.slice(0, 2).toUpperCase()
-}
-
-/** Selector compacto: una fila de opciones agrupadas por categoría (radios nativos: flechas del teclado). */
+/** Pestañas de carpeta: la elegida se une a la hoja del lote (radios nativos, flechas del teclado). */
 export default function SelectorEps({ epsList, epsSeleccionada, onCambiar, deshabilitado }: Props) {
   const grupos = CATEGORIAS.map((cat) => ({
     ...cat,
@@ -30,34 +21,32 @@ export default function SelectorEps({ epsList, epsSeleccionada, onCambiar, desha
   })).filter((g) => g.lista.length > 0)
 
   return (
-    <fieldset className="selector-eps" disabled={deshabilitado}>
+    <fieldset disabled={deshabilitado} className="flex flex-wrap gap-x-8 gap-y-4 lg:block lg:space-y-5">
       <legend className="sr-only">Aseguradora</legend>
 
       {grupos.map((grupo) => (
-        <div className="grupo-eps" key={grupo.id} role="group" aria-labelledby={`grupo-eps-${grupo.id}`}>
-          <span className="grupo-eps-titulo" id={`grupo-eps-${grupo.id}`}>
+        <div key={grupo.id} role="group" aria-labelledby={`grupo-eps-${grupo.id}`}>
+          <p className="mb-1.5 text-sm text-gris" id={`grupo-eps-${grupo.id}`}>
             {grupo.titulo}
-          </span>
-          <div className="opciones-eps">
-            {grupo.lista.map((eps) => {
-              const activa = eps.id === epsSeleccionada
-              return (
-                <label key={eps.id} className={`opcion-eps ${activa ? 'activa' : ''}`} title={descripcionEps(eps)}>
-                  <input
-                    type="radio"
-                    name="eps"
-                    value={eps.id}
-                    checked={activa}
-                    onChange={() => onCambiar(eps.id)}
-                    className="sr-only"
-                  />
-                  <span className={`eps-monograma eps-monograma-${grupo.id}`} aria-hidden="true">
-                    {monograma(eps.nombre)}
-                  </span>
-                  <span className="opcion-eps-nombre">{eps.nombre}</span>
-                </label>
-              )
-            })}
+          </p>
+          <div className="flex flex-wrap gap-1 lg:block">
+            {grupo.lista.map((eps) => (
+              <label
+                key={eps.id}
+                title={descripcionEps(eps)}
+                className="flex items-center gap-2.5 rounded-md px-3 py-2 transition-colors hover:bg-hoja/60 has-checked:bg-hoja has-checked:font-bold has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accion lg:rounded-r-none lg:py-2.5"
+              >
+                <input
+                  type="radio"
+                  name="eps"
+                  value={eps.id}
+                  checked={eps.id === epsSeleccionada}
+                  onChange={() => onCambiar(eps.id)}
+                  className="size-4 focus-visible:outline-none"
+                />
+                {eps.nombre}
+              </label>
+            ))}
           </div>
         </div>
       ))}

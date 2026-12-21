@@ -13,7 +13,3 @@ const DESCRIPCION_MODO: Record<string, string> = {
 export function descripcionEps(eps: EpsConfig): string {
   return eps.descripcion ?? DESCRIPCION_MODO[eps.modo_salida] ?? ''
 }
-
-export function nombreCategoria(eps: EpsConfig): string {
-  return eps.categoria === 'prepagada' ? 'Medicina prepagada' : 'EPS'
-}

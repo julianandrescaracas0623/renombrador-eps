@@ -1,0 +1,88 @@
+import { useState } from 'react'
+import type { Previsualizacion } from '../api'
+import { AVISOS, problemas } from '../avisos'
+import { boton } from '../estilos'
+import ListaAvisos from './ListaAvisos'
+
+/** Columnas de conteo y el texto de "faltantes" del servidor que las marca. */
+const COLUMNAS: { clave: 'pdf' | 'rips' | 'cuv' | 'xml'; titulo: string; falta: string }[] = [
+  { clave: 'pdf', titulo: 'PDF', falta: 'Soportes PDF' },
+  { clave: 'rips', titulo: 'RIPS', falta: 'RIPS' },
+  { clave: 'cuv', titulo: 'CUV', falta: 'CUV' },
+  { clave: 'xml', titulo: 'XML', falta: 'XML' },
+]
+
+const MIN_FILAS = 12
+
+export default function Planilla({ datos }: { datos: Previsualizacion }) {
+  const [todas, setTodas] = useState(false)
+
+  const filas = datos.facturas.map((f) => ({ ...f, problema: problemas(f, datos) }))
+  // Primero lo que hay que resolver
+  const ordenadas = [...filas.filter((f) => f.problema), ...filas.filter((f) => !f.problema)]
+  const visibles = todas ? ordenadas : ordenadas.slice(0, Math.max(MIN_FILAS, filas.filter((f) => f.problema).length))
+  // Una columna sin archivos y que nadie exige (el XML en Sura o Coomeva) solo confundiría
+  const columnas = COLUMNAS.filter((c) => datos.facturas.some((f) => f[c.clave] > 0 || f.faltantes.includes(c.falta)))
+  const avisos = AVISOS.map((a) => ({
+    ...a,
+    grupos: [{ archivo: null, lista: datos.avisos[a.campo as keyof typeof datos.avisos] ?? [] }],
+  })).filter((a) => a.grupos[0].lista.length > 0)
+
+  return (
+    <div className="space-y-6">
+      {avisos.length > 0 && <ListaAvisos avisos={avisos} />}
+
+      <div className="overflow-x-auto">
+        <table className="nombre w-full text-left [overflow-wrap:normal]">
+          <caption className="sr-only">Facturas del lote y archivos que trae cada una</caption>
+          <thead>
+            <tr className="border-b-2 border-tinta">
+              <th scope="col" className="py-2 pr-3 font-semibold">Factura</th>
+              {columnas.map((c) => (
+                <th key={c.clave} scope="col" className="px-1.5 py-2 text-right font-semibold sm:w-18 sm:px-3">
+                  {c.titulo}
+                </th>
+              ))}
+              <th scope="col" className="py-2 pl-4 font-semibold sm:pl-8">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visibles.map((f) => (
+              <tr key={f.factura} className="h-10 border-b border-linea">
+                <th scope="row" className="pr-3 font-semibold">{f.factura}</th>
+                {columnas.map((c) => {
+                  const falta = f.faltantes.includes(c.falta)
+                  return (
+                    <td
+                      key={c.clave}
+                      className={`px-1.5 text-right sm:px-3 ${falta ? 'bg-falta font-bold text-sobre-falta' : f[c.clave] === 0 ? 'text-gris' : ''}`}
+                    >
+                      {falta ? 'Falta' : f[c.clave]}
+                    </td>
+                  )
+                })}
+                <td className="py-1.5 pl-4 sm:pl-8">
+                  {f.problema ? (
+                    // Se resalta aquí solo si ninguna columna ya muestra qué falta
+                    <span
+                      className={`font-semibold ${columnas.some((c) => f.faltantes.includes(c.falta)) ? '' : 'bg-falta px-1.5 py-0.5 text-sobre-falta'}`}
+                    >
+                      {f.problema}
+                    </span>
+                  ) : (
+                    <span className="text-gris">Completa</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {ordenadas.length > visibles.length && (
+          <button type="button" className={`${boton.texto} mt-4`} onClick={() => setTodas(true)}>
+            Mostrar las {ordenadas.length.toLocaleString('es-CO')} facturas
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

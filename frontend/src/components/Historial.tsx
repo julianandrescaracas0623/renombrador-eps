@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { contarAvisos } from '../avisos'
+import { boton } from '../estilos'
 import type { EntradaHistorial } from '../historial'
 import { estaDisponible, formatoFecha, textoExpiracion } from '../historial'
-import { IconCerrar, IconChevron, IconDownload, IconHistorial, IconSpinner, IconTrash, IconWarning } from '../icons'
+import { IconCerrar } from '../icons'
+import MensajeError from './MensajeError'
 import PanelResultado from './PanelResultado'
 
 interface Props {
@@ -73,37 +75,44 @@ export default function Historial({
 
   return (
     <>
-      <div className={`cajon-fondo ${visible ? 'visible' : ''}`} onClick={onCerrar} aria-hidden="true" />
+      <div
+        className={`fixed inset-0 z-30 bg-black/40 transition-opacity ${visible ? '' : 'pointer-events-none opacity-0'}`}
+        onClick={onCerrar}
+        aria-hidden="true"
+      />
       <aside
-        className={`cajon ${visible ? 'visible' : ''}`}
+        className={`fixed inset-y-0 right-0 z-40 flex w-[min(36rem,100vw)] flex-col bg-hoja transition-[translate,visibility] duration-200 ${visible ? 'shadow-2xl' : 'invisible translate-x-full'}`}
         role="dialog"
         aria-modal="false"
         aria-labelledby="historial-titulo"
         aria-hidden={!visible}
         inert={!visible}
       >
-        <header className="cajon-encabezado">
+        <header className="flex items-start justify-between gap-4 px-6 pt-5 pb-4">
           <div>
-            <h2 id="historial-titulo">Historial de procesos</h2>
-            <p className="cajon-subtitulo">Las descargas están disponibles durante 24 horas.</p>
+            <h2 id="historial-titulo" className="text-xl font-bold">
+              Historial
+            </h2>
+            <p className="text-gris">Cada descarga queda disponible durante 24 horas.</p>
           </div>
           <button
             ref={cerrarRef}
             id="historial-cerrar"
             type="button"
-            className="boton-icono"
+            className={boton.icono}
             onClick={onCerrar}
             aria-label="Cerrar historial"
           >
-            <IconCerrar size={18} />
+            <IconCerrar size={20} />
           </button>
         </header>
 
         {entradas.length > 0 && (
-          <div className="cajon-barra">
-            <label className="casilla">
+          <div className="flex h-11 items-center justify-between gap-4 border-y border-linea px-6">
+            <label className="flex items-center gap-3">
               <input
                 type="checkbox"
+                className="size-4"
                 checked={todosSeleccionados}
                 ref={(el) => {
                   if (el) el.indeterminate = algunoSeleccionado && !todosSeleccionados
@@ -112,103 +121,94 @@ export default function Historial({
               />
               Seleccionar todo
             </label>
-            <button
-              type="button"
-              className="boton boton-peligro-suave boton-chico"
-              onClick={onEliminar}
-              disabled={seleccionados.size === 0}
-            >
-              <IconTrash size={15} />
-              Eliminar{seleccionados.size > 0 ? ` (${seleccionados.size})` : ''}
-            </button>
+            {seleccionados.size > 0 && (
+              <button
+                type="button"
+                className="font-semibold text-sobre-falta underline decoration-sobre-falta/40 underline-offset-4 hover:decoration-sobre-falta"
+                onClick={onEliminar}
+              >
+                Eliminar {seleccionados.size}
+              </button>
+            )}
           </div>
         )}
 
-        <div className="cajon-cuerpo">
+        <div className="flex-1 overflow-y-auto px-6 pb-8">
           {error && visible && (
-            <p className="alerta alerta-error" role="alert">
-              <IconWarning size={16} />
-              <span>{error}</span>
-            </p>
+            <div className="mt-4">
+              <MensajeError>{error}</MensajeError>
+            </div>
           )}
           {entradas.length === 0 ? (
-            <div className="vacio">
-              <span className="vacio-icono">
-                <IconHistorial size={22} />
-              </span>
-              <p className="vacio-titulo">Aún no hay procesos</p>
-              <p className="vacio-texto">Cada lote que proceses aparecerá aquí con su fecha, hora y resumen.</p>
-            </div>
+            <p className="border-t border-linea pt-5 text-gris">
+              Aún no hay lotes. Los que proceses aparecerán aquí con su fecha y su descarga.
+            </p>
           ) : (
-            <ul className="historial-lista">
+            <ul>
               {entradas.map((entrada) => {
                 const disponible = estaDisponible(entrada, ahora)
                 const totalRenombrados = entrada.resumen.reduce((acc, r) => acc + (r.pdfs_renombrados ?? 0), 0)
                 const avisos = contarAvisos(entrada.resumen)
                 const estaAbierta = abierta === entrada.id
                 const fecha = formatoFecha.format(new Date(entrada.fecha))
-                const seleccionado = seleccionados.has(entrada.id)
 
                 return (
-                  <li key={entrada.id} className={`historial-item ${seleccionado ? 'seleccionado' : ''}`}>
-                    <div className="historial-fila">
+                  <li key={entrada.id} className="border-b border-linea py-4">
+                    <div className="flex items-start gap-3">
                       <input
                         type="checkbox"
-                        className="historial-casilla"
-                        checked={seleccionado}
+                        className="mt-1 size-4 shrink-0"
+                        checked={seleccionados.has(entrada.id)}
                         onChange={() => alternar(entrada.id)}
                         aria-label={`Seleccionar proceso de ${entrada.eps} del ${fecha}`}
                       />
-
-                      <button
-                        type="button"
-                        className="historial-info"
-                        onClick={() => onAbrir(estaAbierta ? null : entrada.id)}
-                        aria-expanded={estaAbierta}
-                        aria-controls={`historial-detalle-${entrada.id}`}
-                      >
-                        <span className="historial-linea">
-                          <span className="historial-eps">{entrada.eps}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-baseline justify-between gap-x-4">
+                          <span className="font-bold">{entrada.eps}</span>
+                          <span className="text-gris tabular-nums">{fecha}</span>
+                        </p>
+                        <p className="text-gris">
+                          {entrada.resumen.length} ZIP, {totalRenombrados} PDF renombrado
+                          {totalRenombrados === 1 ? '' : 's'}
                           {avisos > 0 && (
-                            <span
-                              className="insignia insignia-alerta"
-                              title={`${avisos} observaciones: hay facturas con documentos faltantes`}
-                            >
-                              <IconWarning size={12} /> {avisos}
-                              <span className="sr-only"> observaciones</span>
-                            </span>
+                            <>
+                              {', '}
+                              <span className="rounded-xs bg-falta px-1 font-semibold text-sobre-falta">
+                                {avisos} por revisar
+                              </span>
+                            </>
                           )}
-                        </span>
-                        <span className="historial-fecha">{fecha}</span>
-                        <span className="historial-meta">
-                          {entrada.resumen.length} ZIP · {totalRenombrados} renombrado
-                          {totalRenombrados === 1 ? '' : 's'} ·{' '}
-                          <span className={disponible ? 'estado-disponible' : 'estado-expirado'}>
-                            {disponible ? textoExpiracion(entrada, ahora) : 'descarga expirada'}
-                          </span>
-                        </span>
-                      </button>
-
-                      <span className={`historial-chevron ${estaAbierta ? 'abierto' : ''}`} aria-hidden="true">
-                        <IconChevron size={16} />
-                      </span>
+                        </p>
+                        <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                          {disponible ? (
+                            <button
+                              type="button"
+                              className={boton.texto}
+                              onClick={() => onDescargar(entrada)}
+                              disabled={descargando === entrada.id}
+                            >
+                              {descargando === entrada.id ? 'Descargando…' : 'Descargar ZIP'}
+                            </button>
+                          ) : (
+                            <span className="text-gris">La descarga expiró</span>
+                          )}
+                          <button
+                            type="button"
+                            className={boton.texto}
+                            onClick={() => onAbrir(estaAbierta ? null : entrada.id)}
+                            aria-expanded={estaAbierta}
+                            aria-controls={`historial-detalle-${entrada.id}`}
+                          >
+                            {estaAbierta ? 'Ocultar detalle' : 'Ver detalle'}
+                          </button>
+                          {disponible && <span className="ml-auto text-gris">{textoExpiracion(entrada, ahora)}</span>}
+                        </p>
+                      </div>
                     </div>
 
-                    {disponible && (
-                      <button
-                        type="button"
-                        className="boton boton-secundario boton-chico historial-descargar"
-                        onClick={() => onDescargar(entrada)}
-                        disabled={descargando === entrada.id}
-                      >
-                        {descargando === entrada.id ? <IconSpinner size={15} /> : <IconDownload size={15} />}
-                        Descargar ZIP
-                      </button>
-                    )}
-
                     {estaAbierta && (
-                      <div className="historial-detalle" id={`historial-detalle-${entrada.id}`}>
-                        <PanelResultado resumen={entrada.resumen} compacto />
+                      <div className="mt-5 pl-7" id={`historial-detalle-${entrada.id}`}>
+                        <PanelResultado resumen={entrada.resumen} />
                       </div>
                     )}
                   </li>

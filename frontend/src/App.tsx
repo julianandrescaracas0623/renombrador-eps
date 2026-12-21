@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import './App.css'
 import BotonTema from './components/BotonTema'
 import type { Tema } from './components/BotonTema'
 import Enlace from './components/Enlace'
 import CalculadoraCopagos from './copagos/CalculadoraCopagos'
-import { IconCalculadora, IconMarca, IconRenombrar } from './icons'
 import NoEncontrada from './paginas/NoEncontrada'
 import Renombrador from './paginas/Renombrador'
-import { navegar, useRuta } from './router'
+import { useRuta } from './router'
 
 function obtenerTemaInicial(): Tema {
   try {
@@ -21,34 +19,15 @@ function obtenerTemaInicial(): Tema {
   return 'light'
 }
 
-function obtenerBarraColapsada(): boolean {
-  try {
-    return localStorage.getItem('barra-colapsada') === '1'
-  } catch {
-    return false
-  }
-}
-
 const RUTAS = [
-  {
-    ruta: '/',
-    titulo: 'Renombrador',
-    descripcion: 'Soportes para radicar',
-    documento: 'Renombrador de soportes · Renombrador EPS',
-    Icono: IconRenombrar,
-  },
-  {
-    ruta: '/copagos',
-    titulo: 'Calculadora de copagos',
-    descripcion: 'Medicina prepagada',
-    documento: 'Calculadora de copagos · Renombrador EPS',
-    Icono: IconCalculadora,
-  },
+  { ruta: '/', titulo: 'Renombrador', documento: 'Renombrador de soportes · Renombrador EPS' },
+  { ruta: '/copagos', titulo: 'Copagos', documento: 'Calculadora de copagos · Renombrador EPS' },
 ] as const
 
 export default function App() {
   const [tema, setTema] = useState<Tema>(obtenerTemaInicial)
-  const [colapsada, setColapsada] = useState(obtenerBarraColapsada)
+  // Espacio de la barra donde cada página pone sus propias acciones (ej. Historial)
+  const [acciones, setAcciones] = useState<HTMLElement | null>(null)
   const ruta = useRuta()
   const contenidoRef = useRef<HTMLElement>(null)
   const primeraCarga = useRef(true)
@@ -65,14 +44,6 @@ export default function App() {
     }
   }, [tema])
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('barra-colapsada', colapsada ? '1' : '0')
-    } catch {
-      // localStorage no disponible: la preferencia solo dura la sesión
-    }
-  }, [colapsada])
-
   // Al cambiar de ruta: título de la pestaña y foco en el encabezado de la página
   useEffect(() => {
     document.title = actual?.documento ?? 'Página no encontrada · Renombrador EPS'
@@ -81,83 +52,48 @@ export default function App() {
       primeraCarga.current = false
       return
     }
-    contenidoRef.current?.querySelector<HTMLElement>('.pagina:not([hidden]) h1')?.focus()
+    contenidoRef.current?.querySelector<HTMLElement>('section:not([hidden]) h1')?.focus()
   }, [actual])
 
-  function alTocarMarca() {
-    if (window.matchMedia?.('(max-width: 900px)').matches) {
-      navegar('/')
-      return
-    }
-    setColapsada((c) => !c)
-  }
-
   return (
-    <div className={`app ${colapsada ? 'barra-colapsada' : ''}`}>
-      <a className="saltar-contenido" href="#contenido">
+    <div className="flex min-h-dvh flex-col">
+      <a
+        className="sr-only z-50 rounded-sm bg-hoja px-4 py-2 font-semibold text-tinta focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+        href="#contenido"
+      >
         Saltar al contenido
       </a>
 
-      <header className="barra" id="barra-lateral">
-        {/* Tocar la marca contrae o expande el menú; en móvil (barra superior) lleva al inicio */}
-        <button
-          type="button"
-          className="marca"
-          onClick={alTocarMarca}
-          aria-expanded={!colapsada}
-          aria-controls="barra-lateral"
-          aria-label={colapsada ? 'Renombrador EPS: expandir menú lateral' : 'Renombrador EPS: contraer menú lateral'}
-          data-tooltip="Expandir menú"
-          title={colapsada ? 'Expandir menú' : 'Contraer menú'}
-        >
-          <IconMarca size={34} />
-          <span className="marca-texto">
-            <span className="marca-nombre">Renombrador EPS</span>
-            <span className="marca-lema">Facturación IPS</span>
-          </span>
-        </button>
+      <header className="bg-barra text-white [--accion:#ffffff]">
+        <div className="mx-auto flex max-w-[100rem] flex-wrap items-end gap-x-2 px-4 sm:gap-x-10 pt-3 lg:px-8">
+          <p className="pb-3 text-lg leading-7 font-bold font-stretch-110%">Renombrador EPS</p>
 
-        <nav className="navegacion" aria-label="Módulos">
-          <p className="navegacion-titulo" aria-hidden="true">
-            Herramientas
-          </p>
-          <ul>
-            {RUTAS.map(({ ruta: destino, titulo, descripcion, Icono }) => {
-              const activa = destino === ruta
-              return (
+          <nav aria-label="Módulos" className="order-last basis-full sm:order-none sm:basis-auto">
+            <ul className="flex gap-1">
+              {RUTAS.map(({ ruta: destino, titulo }) => (
                 <li key={destino}>
                   <Enlace
                     href={destino}
-                    className={`navegacion-enlace ${activa ? 'activa' : ''}`}
-                    aria-current={activa ? 'page' : undefined}
-                    data-tooltip={titulo}
+                    className="block rounded-t-md px-5 py-2.5 font-semibold text-white/85 hover:bg-white/12 hover:text-white focus-visible:-outline-offset-3 aria-[current=page]:bg-mesa aria-[current=page]:text-tinta"
+                    aria-current={destino === ruta ? 'page' : undefined}
                   >
-                    <span className="navegacion-icono">
-                      <Icono size={18} />
-                    </span>
-                    <span className="navegacion-texto">
-                      <span className="navegacion-nombre">{titulo}</span>
-                      <span className="navegacion-descripcion">{descripcion}</span>
-                    </span>
+                    {titulo}
                   </Enlace>
                 </li>
-              )
-            })}
-          </ul>
-        </nav>
+              ))}
+            </ul>
+          </nav>
 
-        <div className="barra-pie">
-          <BotonTema
-            tema={tema}
-            onAlternar={() => setTema((t) => (t === 'light' ? 'dark' : 'light'))}
-            compacto={colapsada}
-          />
+          <div className="ml-auto flex items-center pb-2 sm:gap-2">
+            <div ref={setAcciones} />
+            <BotonTema tema={tema} onAlternar={() => setTema((t) => (t === 'light' ? 'dark' : 'light'))} />
+          </div>
         </div>
       </header>
 
-      <main className="contenido" id="contenido" ref={contenidoRef} tabIndex={-1}>
+      <main className="flex flex-1 flex-col focus:outline-none" id="contenido" ref={contenidoRef} tabIndex={-1}>
         {/* Las dos páginas quedan montadas para no perder el lote ni un proceso en curso al navegar */}
-        <Renombrador activa={ruta === '/'} />
+        <Renombrador activa={ruta === '/'} barra={acciones} />
         <CalculadoraCopagos activa={ruta === '/copagos'} />
         {!actual && <NoEncontrada />}
       </main>

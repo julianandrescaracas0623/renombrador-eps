@@ -5,13 +5,14 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Renombra y organiza los soportes de facturación para radicar ante EPS y medicina prepagada, y calcula copagos." />
-    <meta name="theme-color" content="#2563eb" />
+    <meta name="theme-color" content="#0c426c" />
     <title>Renombrador EPS</title>
     <script>
-      // Aplica el tema guardado antes de pintar, para evitar el destello claro/oscuro
+      // Aplica el tema guardado (o el del sistema) antes de pintar, para evitar el destello claro/oscuro
       try {
         var t = localStorage.getItem('tema')
-        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.dataset.theme = t
       } catch (e) {}
     </script>
   </head>

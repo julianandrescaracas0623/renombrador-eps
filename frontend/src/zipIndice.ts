@@ -8,6 +8,10 @@
 export interface EntradaZip {
   ruta: string
   tamano: number
+  /** Para leer el contenido después: posición del encabezado local, método y tamaño comprimido */
+  offset?: number
+  metodo?: number
+  comprimido?: number
 }
 
 export type IndiceZip =
@@ -102,7 +106,10 @@ export async function leerIndiceZip(archivo: File): Promise<IndiceZip> {
       }
 
       const banderas = vista.getUint16(pos + 8, true)
+      const metodo = vista.getUint16(pos + 10, true)
+      let comprimido = vista.getUint32(pos + 20, true)
       let tamanoReal = vista.getUint32(pos + 24, true)
+      let offset = vista.getUint32(pos + 42, true)
       const largoNombre = vista.getUint16(pos + 28, true)
       const largoExtra = vista.getUint16(pos + 30, true)
       const largoComentario = vista.getUint16(pos + 32, true)
@@ -110,14 +117,24 @@ export async function leerIndiceZip(archivo: File): Promise<IndiceZip> {
       const ruta = decodificarNombre(bytes.subarray(pos + 46, pos + 46 + largoNombre), (banderas & 0x0800) !== 0)
 
       // Campo extra ZIP64 (0x0001): los valores en 0xFFFFFFFF vienen ahí, en orden
-      if (tamanoReal === 0xffffffff) {
+      if (tamanoReal === 0xffffffff || comprimido === 0xffffffff || offset === 0xffffffff) {
         let extra = pos + 46 + largoNombre
         const finExtra = extra + largoExtra
         while (extra + 4 <= finExtra) {
           const id = vista.getUint16(extra, true)
           const largo = vista.getUint16(extra + 2, true)
-          if (id === 0x0001 && largo >= 8) {
-            tamanoReal = leerUint64(vista, extra + 4)
+          if (id === 0x0001) {
+            const fin = extra + 4 + largo
+            let campo = extra + 4
+            if (tamanoReal === 0xffffffff && campo + 8 <= fin) {
+              tamanoReal = leerUint64(vista, campo)
+              campo += 8
+            }
+            if (comprimido === 0xffffffff && campo + 8 <= fin) {
+              comprimido = leerUint64(vista, campo)
+              campo += 8
+            }
+            if (offset === 0xffffffff && campo + 8 <= fin) offset = leerUint64(vista, campo)
             break
           }
           extra += 4 + largo
@@ -125,7 +142,7 @@ export async function leerIndiceZip(archivo: File): Promise<IndiceZip> {
       }
 
       if (!ruta.endsWith('/') && !ruta.endsWith('\\')) {
-        entradas.push({ ruta: ruta.replace(/\\/g, '/'), tamano: tamanoReal })
+        entradas.push({ ruta: ruta.replace(/\\/g, '/'), tamano: tamanoReal, offset, metodo, comprimido })
       }
 
       pos += 46 + largoNombre + largoExtra + largoComentario
@@ -135,6 +152,21 @@ export async function leerIndiceZip(archivo: File): Promise<IndiceZip> {
   } catch (err) {
     return { estado: 'error', mensaje: err instanceof Error ? err.message : 'No se pudo leer el ZIP.' }
   }
+}
+
+/** Lee el contenido de una entrada pequeña (texto), sin cargar el resto del ZIP. */
+export async function leerTextoEntrada(archivo: File, entrada: EntradaZip): Promise<string> {
+  const { offset, metodo, comprimido } = entrada
+  if (offset === undefined || comprimido === undefined) throw new Error('Entrada sin posición.')
+  const local = await leerTrozo(archivo, offset, offset + 30)
+  if (local.getUint32(0, true) !== 0x04034b50) throw new Error('Encabezado local inválido.')
+  const inicio = offset + 30 + local.getUint16(26, true) + local.getUint16(28, true)
+  const datos = archivo.slice(inicio, inicio + comprimido)
+
+  if (metodo === 0) return new TextDecoder('utf-8').decode(await datos.arrayBuffer())
+  if (metodo !== 8) throw new Error('Compresión no soportada.')
+  const flujo = datos.stream().pipeThrough(new DecompressionStream('deflate-raw'))
+  return new TextDecoder('utf-8').decode(await new Response(flujo).arrayBuffer())
 }
 
 export function claveArchivo(archivo: File): string {

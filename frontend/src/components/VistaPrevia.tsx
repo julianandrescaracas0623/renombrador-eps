@@ -1,7 +1,9 @@
 import type { ConteoTipos, EpsConfig, Previsualizacion } from '../api'
 import { problemas } from '../avisos'
 import { IconFlecha, IconSpinner } from '../icons'
+import type { TotalLote } from '../valores'
 import EstructuraSalida from './EstructuraSalida'
+import ValorLote from './ValorLote'
 
 export type EstadoPrevia =
   | { tipo: 'cargando'; conteoLocal: ConteoTipos | null }
@@ -12,6 +14,8 @@ interface Props {
   eps: EpsConfig
   /** null = todavía no hay ZIP en el lote */
   estado: EstadoPrevia | null
+  /** null mientras se leen los XML */
+  total: TotalLote | null
 }
 
 const TIPOS: { clave: keyof ConteoTipos; titulo: string }[] = [
@@ -32,7 +36,7 @@ function conFactura(estructura: string[], factura: string): string[] {
 }
 
 /** Siempre a la vista: qué trae el lote y cómo va a quedar la descarga, antes de renombrar. */
-export default function VistaPrevia({ eps, estado }: Props) {
+export default function VistaPrevia({ eps, estado, total: valor }: Props) {
   const datos = estado?.tipo === 'ok' ? estado.datos : null
   const conteo = datos?.conteo ?? (estado && estado.tipo !== 'ok' ? estado.conteoLocal : null)
   const total = datos?.facturas.length ?? 0
@@ -61,6 +65,11 @@ export default function VistaPrevia({ eps, estado }: Props) {
 
       {datos && total > 0 && (
         <div className="border-b border-linea px-5 py-4">
+          {valor && (
+            <div className="mb-4 border-b border-linea pb-4">
+              <ValorLote total={valor} />
+            </div>
+          )}
           <dl className="flex justify-between gap-4 tabular-nums">
             {[
               { titulo: 'Facturas', valor: total },

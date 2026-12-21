@@ -1,4 +1,5 @@
 import type { ResumenArchivo } from './api'
+import type { TotalLote } from './valores'
 
 export interface EntradaHistorial {
   id: string
@@ -6,6 +7,8 @@ export interface EntradaHistorial {
   expira: string
   eps: string
   resumen: ResumenArchivo[]
+  /** Valor del lote, leído de los XML antes de procesar */
+  total?: TotalLote
   expirado?: boolean
 }
 

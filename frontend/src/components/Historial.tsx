@@ -208,7 +208,7 @@ export default function Historial({
 
                     {estaAbierta && (
                       <div className="mt-5 pl-7" id={`historial-detalle-${entrada.id}`}>
-                        <PanelResultado resumen={entrada.resumen} />
+                        <PanelResultado resumen={entrada.resumen} total={entrada.total} />
                       </div>
                     )}
                   </li>

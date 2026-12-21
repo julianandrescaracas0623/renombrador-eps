@@ -71,18 +71,14 @@ def _por_factura(eps: EpsConfig, mapeo: dict[str, str], zips) -> dict:
         factura: {t: len(info.de_tipo(t)) for t in ("pdf", "rips", "cuv", "xml")}
         for factura, info in plan.reconocidas()
     }
-    zips_a_generar = sum(
-        1
-        for _, info in plan.reconocidas()
-        if eps.modo_salida == "zip_por_factura" or info.tiene("pdf")
-    )
+    avisos = modo_por_factura.calcular_avisos(plan)
     return {
         "facturas": facturas,
         "conteo": conteo,
         "pdfs_a_renombrar": pdfs_a_renombrar,
         "ejemplos": plan.ejemplos,
-        "avisos": modo_por_factura.calcular_avisos(plan),
-        "zips_a_generar": zips_a_generar,
+        "avisos": avisos,
+        "zips_a_generar": modo_por_factura.zips_a_generar(plan, avisos),
     }
 
 

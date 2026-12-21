@@ -5,17 +5,18 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Renombra y organiza los soportes de facturación para radicar ante EPS y medicina prepagada, y calcula copagos." />
-    <meta name="theme-color" content="#2563eb" />
-    <title>Renombrador EPS</title>
+    <meta name="theme-color" content="#0a1230" />
+    <title>Radi: cuentas médicas listas para radicar</title>
     <script>
-      // Aplica el tema guardado antes de pintar, para evitar el destello claro/oscuro
+      // Aplica el tema guardado (o el del sistema) antes de pintar, para evitar el destello claro/oscuro
       try {
         var t = localStorage.getItem('tema')
-        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.dataset.theme = t
       } catch (e) {}
     </script>
-    <script type="module" crossorigin src="/assets/index-Bew9B64P.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-DEZqcBSI.css">
+    <script type="module" crossorigin src="/assets/index-BETXAFB_.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CYb4vTtM.css">
   </head>
   <body>
     <div id="root"></div>

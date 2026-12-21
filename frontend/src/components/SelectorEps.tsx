@@ -1,5 +1,6 @@
 import type { CategoriaEps, EpsConfig } from '../api'
 import { descripcionEps } from '../eps'
+import { IconCheck } from '../icons'
 
 interface Props {
   epsList: EpsConfig[]
@@ -13,16 +14,7 @@ const CATEGORIAS: { id: CategoriaEps; titulo: string }[] = [
   { id: 'prepagada', titulo: 'Medicina prepagada' },
 ]
 
-function monograma(nombre: string): string {
-  const palabras = nombre.split(/\s+/).filter(Boolean)
-  if (palabras.length > 1) return (palabras[0][0] + palabras[1][0]).toUpperCase()
-  const palabra = palabras[0] ?? '?'
-  // Siglas cortas (SOS) completas; el resto, dos letras (FOMAG → FO, Coomeva → CO)
-  if (palabra === palabra.toUpperCase() && palabra.length <= 3) return palabra
-  return palabra.slice(0, 2).toUpperCase()
-}
-
-/** Selector compacto: una fila de opciones agrupadas por categoría (radios nativos: flechas del teclado). */
+/** Tarjetas para elegir la entidad (radios nativos: se manejan con las flechas del teclado). */
 export default function SelectorEps({ epsList, epsSeleccionada, onCambiar, deshabilitado }: Props) {
   const grupos = CATEGORIAS.map((cat) => ({
     ...cat,
@@ -30,34 +22,44 @@ export default function SelectorEps({ epsList, epsSeleccionada, onCambiar, desha
   })).filter((g) => g.lista.length > 0)
 
   return (
-    <fieldset className="selector-eps" disabled={deshabilitado}>
+    <fieldset disabled={deshabilitado} className="flex flex-wrap gap-x-6 gap-y-4">
       <legend className="sr-only">Aseguradora</legend>
 
       {grupos.map((grupo) => (
-        <div className="grupo-eps" key={grupo.id} role="group" aria-labelledby={`grupo-eps-${grupo.id}`}>
-          <span className="grupo-eps-titulo" id={`grupo-eps-${grupo.id}`}>
+        <div
+          key={grupo.id}
+          role="group"
+          aria-labelledby={`grupo-eps-${grupo.id}`}
+          className="min-w-0 max-sm:basis-full"
+          style={{ flexGrow: grupo.lista.length }}
+        >
+          <p className="mb-2 text-sm font-medium text-gris" id={`grupo-eps-${grupo.id}`}>
             {grupo.titulo}
-          </span>
-          <div className="opciones-eps">
-            {grupo.lista.map((eps) => {
-              const activa = eps.id === epsSeleccionada
-              return (
-                <label key={eps.id} className={`opcion-eps ${activa ? 'activa' : ''}`} title={descripcionEps(eps)}>
-                  <input
-                    type="radio"
-                    name="eps"
-                    value={eps.id}
-                    checked={activa}
-                    onChange={() => onCambiar(eps.id)}
-                    className="sr-only"
-                  />
-                  <span className={`eps-monograma eps-monograma-${grupo.id}`} aria-hidden="true">
-                    {monograma(eps.nombre)}
-                  </span>
-                  <span className="opcion-eps-nombre">{eps.nombre}</span>
-                </label>
-              )
-            })}
+          </p>
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
+            {grupo.lista.map((eps) => (
+              <label
+                key={eps.id}
+                title={descripcionEps(eps)}
+                className="group relative flex flex-1 items-center gap-3 rounded-xl border border-linea px-3 py-2.5 leading-tight font-medium sm:whitespace-nowrap transition hover:border-accion/50 hover:bg-accion/4 has-checked:border-accion has-checked:bg-accion/8 has-checked:font-semibold has-checked:ring-1 has-checked:ring-accion has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accion"
+              >
+                <input
+                  type="radio"
+                  name="eps"
+                  value={eps.id}
+                  checked={eps.id === epsSeleccionada}
+                  onChange={() => onCambiar(eps.id)}
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className="grid size-6 shrink-0 place-items-center rounded-full border-2 border-borde/50 text-transparent transition peer-checked:border-accion peer-checked:bg-accion peer-checked:text-sobre-accion"
+                >
+                  <IconCheck size={14} />
+                </span>
+                {eps.nombre}
+              </label>
+            ))}
           </div>
         </div>
       ))}

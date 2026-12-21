@@ -1,4 +1,4 @@
-import type { ResumenArchivo } from './api'
+import type { Previsualizacion, ResumenArchivo } from './api'
 
 type CampoAviso =
   | 'facturas_sin_cuv'
@@ -6,6 +6,8 @@ type CampoAviso =
   | 'facturas_sin_fev'
   | 'facturas_sin_soportes'
   | 'facturas_sin_xml'
+  | 'facturas_duplicadas'
+  | 'cuv_invalidos'
   | 'zips_excedidos'
   | 'pdfs_excedidos'
   | 'pdfs_mal_nombrados'
@@ -19,9 +21,9 @@ export interface Aviso {
 export const AVISOS: Aviso[] = [
   {
     campo: 'facturas_sin_cuv',
-    titulo: 'Facturas sin CUV en el RIPS',
+    titulo: 'Facturas sin CUV',
     ayuda:
-      'Estas facturas no traían el archivo CUV dentro del ZIP subido. En Coomeva el CUV va en RIPS_COOMEVA/, junto al RIPS JSON. Revísalas antes de radicar.',
+      'Los ZIP no traían su archivo CUV. Descárgalo de tu sistema, agrégalo y vuelve a renombrar el lote. Si la descarga trae una carpeta PENDIENTES, estas facturas están ahí.',
   },
   {
     campo: 'facturas_sin_rips',
@@ -42,6 +44,18 @@ export const AVISOS: Aviso[] = [
     campo: 'facturas_sin_xml',
     titulo: 'Facturas sin XML de la factura electrónica',
     ayuda: 'Estas facturas no traían su archivo XML. Agrégalo antes de radicar.',
+  },
+  {
+    campo: 'cuv_invalidos',
+    titulo: 'CUV que no sirve para radicar',
+    ayuda:
+      'El CUV no está aprobado, es de otra factura o no se pudo leer. Estas facturas quedaron en PENDIENTES/: descarga el CUV correcto y vuelve a renombrarlas.',
+  },
+  {
+    campo: 'facturas_duplicadas',
+    titulo: 'Facturas con archivos repetidos',
+    ayuda:
+      'Venían en más de un ZIP y no se sabe cuál versión vale. Quedan en PENDIENTES/: deja un solo ZIP de cada una y vuelve a renombrar el lote.',
   },
   {
     campo: 'zips_excedidos',
@@ -66,4 +80,12 @@ export function contarAvisos(resumen: ResumenArchivo[]): number {
     (total, { campo }) => total + resumen.reduce((acc, r) => acc + (r[campo] ?? []).length, 0),
     0,
   )
+}
+
+/** Lo que impide radicar cada factura; vacío si está completa. */
+export function problemas(factura: Previsualizacion['facturas'][number], datos: Previsualizacion): string {
+  const partes: string[] = []
+  if (factura.faltantes.length > 0) partes.push(`Falta ${factura.faltantes.join(', ')}`)
+  if (datos.avisos.facturas_duplicadas?.includes(factura.factura)) partes.push('Archivos repetidos')
+  return partes.join('. ')
 }

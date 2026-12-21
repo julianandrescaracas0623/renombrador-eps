@@ -1,6 +1,6 @@
 export type CategoriaEps = 'eps' | 'prepagada'
 
-export type ModoSalida = 'unico' | 'soporte_rips' | 'carpetas' | 'zip_por_factura' | 'coomeva'
+export type ModoSalida = 'unico' | 'soporte_rips' | 'carpetas' | 'zip_por_factura' | 'coomeva' | 'sura'
 
 export interface EpsConfig {
   id: string
@@ -29,7 +29,7 @@ export interface ResumenArchivo {
   rips_archivos?: number
   cuv_archivos?: number
   archivos_renombrados?: number
-  /** Coomeva: XML, CUV u otros que no se incluyen (solo recibe PDF + RIPS JSON). */
+  /** Coomeva y Sura: XML u otros archivos que el portal no recibe. */
   archivos_omitidos?: number
   facturas_sin_cuv?: string[]
   facturas_sin_rips?: string[]
@@ -42,8 +42,12 @@ export interface ResumenArchivo {
   pdfs_excedidos?: string[]
   /** Coomeva: PDF cuyo nombre no sigue TIPO_NIT_FACTURA(_CC123).pdf. */
   pdfs_mal_nombrados?: string[]
+  /** Sura: facturas con archivos repetidos (venían en más de un ZIP). */
+  facturas_duplicadas?: string[]
+  /** Sura: "FACTURA: motivo" de los CUV no aprobados o de otra factura. */
+  cuv_invalidos?: string[]
   facturas_totales?: number
-  /** ZIP por factura generados (Seguros Bolívar, Coomeva). */
+  /** ZIP por factura generados (Seguros Bolívar, Coomeva, Sura). */
   zips_generados?: number
   xml_omitidos?: number
   soportes_por_factura?: Record<string, number>
@@ -133,6 +137,7 @@ export type CampoAvisoPrevio =
   | 'facturas_sin_cuv'
   | 'facturas_sin_xml'
   | 'facturas_sin_soportes'
+  | 'facturas_duplicadas'
   | 'pdfs_mal_nombrados'
   | 'pdfs_excedidos'
 

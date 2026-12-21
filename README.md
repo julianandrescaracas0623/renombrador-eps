@@ -1,4 +1,6 @@
-# Renombrador EPS
+# Radi
+
+**Cuentas médicas listas para radicar.** Antes se llamaba Renombrador EPS.
 
 Herramienta web que permite a las IPS renombrar y organizar los archivos de soporte que se necesitan para **radicar cuentas médicas ante las EPS**.
 
@@ -37,7 +39,7 @@ Al procesar un lote, la herramienta:
 
 Los resultados quedan en un historial y se pueden volver a descargar durante 24 horas.
 
-Por dentro, la herramienta está hecha con Python (Flask) en el servidor y React en la página web, y se publica con Docker.
+Por dentro, la herramienta está hecha con Python (Flask) en el servidor y React con Tailwind CSS en la página web, y se publica con Docker.
 
 ## EPS disponibles
 
@@ -52,6 +54,7 @@ Por dentro, la herramienta está hecha con Python (Flask) en el servidor y React
 | --- | --- |
 | **Seguros Bolívar** | Una carpeta `FACTURAS_BOLIVAR/` con un ZIP plano por factura, `FAC_SI34030.zip`, que contiene `FAC_SI34030.pdf` (la factura), los demás soportes PDF, `RIPS_SI34030.json`, `SI34030.xml` y `SI34030_CUV.txt`. Avisa si a una factura le falta la factura PDF, el RIPS, el XML o el CUV. |
 | **Coomeva** | Según el manual del portal PRED WEB MUNDIAL: `RIPS_COOMEVA/` con los RIPS JSON y sus CUV (se cargan primero, para validar las facturas) y `SOPORTES_COOMEVA/` con un ZIP por factura, `900472731_SI34030.zip`, con los PDF tipificados (`FEV_900472731_SI34030.pdf`, `HEV_…`). El XML no se incluye. Avisa si falta el FEV, el RIPS o el CUV, si un PDF no sigue el formato `ABREVIATURA_NIT_FACTURA` con una de las abreviaturas del anexo técnico 2 de la Resolución 2284, si un PDF pasa de 100 MB o si un ZIP pasa de 1 GB. |
+| **Seguros Sura** | Según el portal de Sura (RIPS > Póliza): `RADICACION_SURA/` con una carpeta por paso. `PASO_2_FACTURAS/` trae las facturas (`900472731_SI_34153.pdf`); `PASO_3_SOPORTES/`, un ZIP por factura con los soportes dentro de una carpeta del mismo nombre; y `PASO_4_RIPS_Y_CUV/`, una carpeta por factura con el RIPS y el CUV, este con el nombre del Ministerio (`ResultadosMSPS_SI34153_ID123456789_A_CUV.txt`). El XML no se incluye. Las facturas incompletas, repetidas o con un CUV no aprobado o de otra factura se apartan en `PENDIENTES/`, porque una sola le impide avanzar al lote entero. |
 
 Apenas se eligen los ZIP, la página lee su índice (sin subirlos) y muestra un **resumen real del lote**: facturas detectadas, archivos por tipo, facturas incompletas y los avisos que saldrán al procesar.
 

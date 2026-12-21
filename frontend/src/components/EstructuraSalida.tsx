@@ -1,32 +1,35 @@
-import type { CSSProperties } from 'react'
-import { IconCarpeta, IconFile, IconZip } from '../icons'
+import { IconCarpeta, IconCuv, IconJson, IconPdf, IconXml, IconZip } from '../icons'
 
 interface Props {
   lineas: string[]
 }
 
-function tipoDeLinea(nombre: string): 'carpeta' | 'zip' | 'nota' | 'archivo' {
-  if (nombre.endsWith('/')) return 'carpeta'
-  if (/\.zip$/i.test(nombre)) return 'zip'
-  if (nombre.startsWith('…') || nombre.startsWith('...') || nombre.startsWith('(')) return 'nota'
-  return 'archivo'
+function icono(nombre: string) {
+  if (nombre.endsWith('.zip')) return <IconZip size={16} />
+  if (nombre.endsWith('/')) return <IconCarpeta size={16} />
+  if (nombre.includes('CUV')) return <IconCuv size={16} />
+  if (nombre.endsWith('.json')) return <IconJson size={16} />
+  if (nombre.endsWith('.xml')) return <IconXml size={16} />
+  return nombre.endsWith('.pdf') ? <IconPdf size={16} /> : null
 }
 
 /** Vista previa del árbol que entrega la aseguradora (indentación de 2 espacios = 1 nivel). */
 export default function EstructuraSalida({ lineas }: Props) {
   return (
-    <ul className="arbol" aria-label="Estructura del archivo de salida">
+    <ul className="nombre space-y-1 text-[0.8125rem] leading-5" aria-label="Estructura del archivo de salida">
       {lineas.map((linea, i) => {
         const nivel = Math.floor((linea.length - linea.trimStart().length) / 2)
         const nombre = linea.trim()
-        const tipo = tipoDeLinea(nombre)
+        const contenedor = nombre.endsWith('/') || nombre.endsWith('.zip')
 
         return (
-          <li key={i} className={`arbol-linea arbol-${tipo}`} style={{ '--nivel': nivel } as CSSProperties}>
-            {tipo === 'carpeta' && <IconCarpeta size={14} />}
-            {tipo === 'zip' && <IconZip size={14} />}
-            {tipo === 'archivo' && <IconFile size={14} />}
-            <span>{nombre}</span>
+          <li key={i} className="flex gap-2" style={{ paddingLeft: `${nivel * 0.875}rem` }}>
+            <span className={`mt-0.5 ${contenedor ? 'text-accion' : nombre.endsWith('.pdf') ? 'text-sobre-falta' : 'text-gris'}`}>
+              {icono(nombre)}
+            </span>
+            <span className={contenedor ? 'font-semibold' : nombre.startsWith('(') ? 'text-gris' : ''}>
+              {nombre.replace(/\/$/, '')}
+            </span>
           </li>
         )
       })}

@@ -1,18 +1,16 @@
 import Enlace from '../components/Enlace'
+import { boton } from '../estilos'
 
 export default function NoEncontrada() {
   return (
-    <section className="pagina" aria-labelledby="titulo-no-encontrada">
-      <div className="tarjeta estado-pagina">
-        <p className="estado-codigo" aria-hidden="true">404</p>
-        <h1 id="titulo-no-encontrada" tabIndex={-1} className="estado-titulo">
-          Esta página no existe
-        </h1>
-        <p className="estado-texto">Revisa la dirección o vuelve a una de las herramientas.</p>
-        <Enlace href="/" className="boton boton-primario">
-          Ir al renombrador
-        </Enlace>
-      </div>
+    <section className="mx-auto w-full max-w-[100rem] px-4 py-16 lg:px-8" aria-labelledby="titulo-no-encontrada">
+      <h1 id="titulo-no-encontrada" tabIndex={-1} className="text-3xl font-bold focus:outline-none">
+        Esta página no existe
+      </h1>
+      <p className="mt-2 mb-6 text-gris">Revisa la dirección o vuelve al inicio.</p>
+      <Enlace href="/" className={boton.primario}>
+        Ir al inicio
+      </Enlace>
     </section>
   )
 }

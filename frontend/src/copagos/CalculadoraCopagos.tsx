@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { IconCalculadora, IconCheck, IconCheckCirculo, IconCopiar, IconInfo, IconLimpiar, IconWarning } from '../icons'
+import { boton, panel } from '../estilos'
+import { IconCopiar } from '../icons'
 import { copiarAlPortapapeles } from '../portapapeles'
 import CampoPesos from './CampoPesos'
 import { calcularCopago, formatearPesos, formatearPorcentaje } from './calculo'
-import './copagos.css'
 
 interface Props {
   activa: boolean
@@ -39,33 +39,27 @@ export default function CalculadoraCopagos({ activa }: Props) {
 
   const porcentajeTexto = ok ? formatearPorcentaje(ok.porcentajeCopago) : null
 
-  return (
-    <section className="pagina" hidden={!activa} aria-labelledby="titulo-copagos">
-      <header className="pagina-encabezado">
-        <div className="pagina-encabezado-texto">
-          <p className="sobretitulo">Medicina prepagada</p>
-          <h1 id="titulo-copagos" tabIndex={-1}>
-            Calculadora de copagos
-          </h1>
-          <p className="pagina-descripcion">
-            Calcula qué porcentaje del servicio paga el paciente y cuánto cubre la aseguradora.
-          </p>
-        </div>
-      </header>
+  const vacio = <span className="text-gris">–</span>
 
-      <div className="copagos-grid">
+  return (
+    <section
+      hidden={!activa}
+      aria-labelledby="titulo-copagos"
+      className="mx-auto w-full max-w-[96rem] px-4 py-5 lg:px-7 lg:py-6"
+    >
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(20rem,26rem)_1fr]">
         <form
-          className="tarjeta copagos-formulario"
+          className={`${panel} space-y-6 px-5 py-6 lg:px-7`}
           onSubmit={(e) => e.preventDefault()}
-          aria-labelledby="copagos-datos-titulo"
+          aria-labelledby="titulo-copagos"
           noValidate
         >
-          <header className="copagos-tarjeta-encabezado">
-            <span className="copagos-icono" aria-hidden="true">
-              <IconCalculadora size={18} />
-            </span>
-            <h2 id="copagos-datos-titulo">Datos del servicio</h2>
-          </header>
+          <div>
+            <h1 id="titulo-copagos" tabIndex={-1} className="text-2xl leading-tight font-bold tracking-tight focus:outline-none">
+              Copago de medicina prepagada
+            </h1>
+            <p className="mt-1 text-gris">Qué parte del servicio paga el paciente y cuánto cubre la aseguradora.</p>
+          </div>
 
           <CampoPesos
             id="copago-servicio"
@@ -73,7 +67,7 @@ export default function CalculadoraCopagos({ activa }: Props) {
             ayuda="Valor total del servicio prestado."
             valor={servicio}
             onCambiar={setServicio}
-            placeholder="Ej. 386.309"
+            placeholder="386.309"
             error={errorServicio}
           />
           <CampoPesos
@@ -82,116 +76,128 @@ export default function CalculadoraCopagos({ activa }: Props) {
             ayuda="Copago que cancela el paciente."
             valor={copago}
             onCambiar={setCopago}
-            placeholder="Ej. 87.798"
+            placeholder="87.798"
             error={errorCopago}
           />
 
-          <p className="copagos-formula">
-            <IconInfo size={15} />
-            <span>
-              Porcentaje = <strong>valor que paga el paciente</strong> ÷ <strong>valor del servicio</strong> × 100
-            </span>
+          <p className="rounded-xl bg-mesa px-4 py-3 text-sm text-gris">
+            Porcentaje = valor que paga el paciente ÷ valor del servicio × 100
           </p>
 
-          <div className="copagos-acciones">
-            <button
-              type="button"
-              className="boton boton-secundario"
-              onClick={limpiar}
-              disabled={servicio === null && copago === null}
-            >
-              <IconLimpiar size={15} /> Limpiar
-            </button>
-          </div>
+          <button
+            type="button"
+            className={`${boton.secundario} w-full`}
+            onClick={limpiar}
+            disabled={servicio === null && copago === null}
+          >
+            Borrar valores
+          </button>
         </form>
 
         <section
-          className={`tarjeta copagos-resultado ${ok ? 'con-resultado' : ''}`}
+          className={`${panel} overflow-hidden`}
           aria-labelledby="copagos-resultado-titulo"
         >
-          <h2 id="copagos-resultado-titulo" className="copagos-resultado-etiqueta">
+          <div className="fondo-marca px-5 py-6 text-white [--accion:#ffffff] lg:px-8">
+          <h2 id="copagos-resultado-titulo" className="text-white/80">
             Porcentaje de copago
           </h2>
 
-          <p className="copagos-porcentaje" role="status" aria-live="polite" aria-atomic="true">
-            {porcentajeTexto ? (
-              <>
-                {porcentajeTexto}
-                <span className="copagos-porcentaje-signo"> %</span>
-              </>
-            ) : (
-              <span className="copagos-porcentaje-vacio">—</span>
-            )}
-          </p>
-
-          {ok ? (
-            <>
-              <button
-                type="button"
-                className={`boton ${copiado === 'ok' ? 'boton-exito' : 'boton-primario'} copagos-copiar`}
-                onClick={() => void copiarPorcentaje()}
-              >
-                {copiado === 'ok' ? <IconCheck size={15} /> : <IconCopiar size={15} />}
+          <div className="mt-1 flex flex-wrap items-center gap-x-8 gap-y-3">
+            <p
+              className="text-6xl leading-tight font-bold tracking-tighter tabular-nums"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {porcentajeTexto ? `${porcentajeTexto} %` : <span className="text-white/50">–</span>}
+            </p>
+            {ok && (
+              <button type="button" className={boton.claro} onClick={() => void copiarPorcentaje()}>
+                <IconCopiar size={17} />
                 {copiado === 'ok' ? 'Porcentaje copiado' : 'Copiar porcentaje'}
               </button>
-              <p className="sr-only" aria-live="polite">
-                {copiado === 'ok' ? `Se copió ${porcentajeTexto} al portapapeles.` : ''}
-              </p>
-              {copiado === 'error' && (
-                <p className="campo-error" role="alert">
-                  No se pudo copiar. Selecciona el porcentaje y cópialo manualmente.
-                </p>
-              )}
-
-              <div
-                className="reparto"
-                role="img"
-                aria-label={`Paciente ${porcentajeTexto} %, aseguradora ${formatearPorcentaje(ok.porcentajeAseguradora)} %`}
-              >
-                <span className="reparto-paciente" style={{ width: `${ok.porcentajeCopago}%` }} />
-                <span className="reparto-aseguradora" style={{ width: `${ok.porcentajeAseguradora}%` }} />
-              </div>
-
-              <dl className="reparto-leyenda">
-                <div>
-                  <dt>
-                    <span className="punto punto-paciente" aria-hidden="true" />
-                    Paga el paciente
-                  </dt>
-                  <dd>
-                    <span className="reparto-valor">$ {formatearPesos(ok.copago)}</span>
-                    <span className="reparto-porcentaje">{porcentajeTexto} %</span>
-                  </dd>
-                </div>
-                <div>
-                  <dt>
-                    <span className="punto punto-aseguradora" aria-hidden="true" />
-                    Cubre la aseguradora
-                  </dt>
-                  <dd>
-                    <span className="reparto-valor">$ {formatearPesos(ok.valorAseguradora)}</span>
-                    <span className="reparto-porcentaje">{formatearPorcentaje(ok.porcentajeAseguradora)} %</span>
-                  </dd>
-                </div>
-              </dl>
-
-              <div className={`verificacion ${ok.coincide ? '' : 'verificacion-alerta'}`}>
-                {ok.coincide ? <IconCheckCirculo size={17} /> : <IconWarning size={16} />}
-                <div>
-                  <p className="verificacion-titulo">Verificación</p>
-                  <p className="verificacion-formula">
-                    $ {formatearPesos(ok.servicio)} × {porcentajeTexto} % = $ {formatearPesos(ok.verificacion)}
-                  </p>
-                </div>
-              </div>
-            </>
-          ) : (
-            <p className="copagos-vacio">
-              {resultado.estado === 'error'
-                ? 'Corrige los valores para ver el resultado.'
-                : 'Escribe el valor del servicio y lo que paga el paciente. El resultado se calcula al instante.'}
+            )}
+          </div>
+          <p className="sr-only" aria-live="polite">
+            {copiado === 'ok' ? `Se copió ${porcentajeTexto} al portapapeles.` : ''}
+          </p>
+          {copiado === 'error' && (
+            <p className="mt-2 w-fit rounded-lg bg-[#ffdad6] px-3 py-1.5 font-semibold text-[#8c1d18]" role="alert">
+              No se pudo copiar. Selecciona el porcentaje y cópialo manualmente.
             </p>
           )}
+
+          <div
+            className="mt-5 flex h-3 gap-0.5 overflow-hidden rounded-full bg-white/15"
+            role="img"
+            aria-label={
+              ok
+                ? `Paciente ${porcentajeTexto} %, aseguradora ${formatearPorcentaje(ok.porcentajeAseguradora)} %`
+                : 'Sin valores todavía'
+            }
+          >
+            {ok && (
+              <>
+                <span className="bg-[#6cc8ff] transition-[width] duration-300" style={{ width: `${ok.porcentajeCopago}%` }} />
+                <span className="flex-1 bg-white/35" />
+              </>
+            )}
+          </div>
+          </div>
+
+          <div className="px-5 py-5 lg:px-8">
+          <table className="w-full text-left tabular-nums">
+            <caption className="sr-only">Reparto del valor del servicio</caption>
+            <thead>
+              <tr className="border-b border-linea text-sm text-gris *:py-2.5 *:font-medium">
+                <th scope="col">Concepto</th>
+                <th scope="col" className="text-right">Valor</th>
+                <th scope="col" className="w-32 text-right">Porcentaje</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="h-13 border-b border-linea">
+                <th scope="row" className="font-normal">
+                  <span className="mr-2.5 inline-block size-3 rounded-full bg-accion" aria-hidden="true" />
+                  Paga el paciente
+                </th>
+                <td className="text-right whitespace-nowrap">{ok ? `$ ${formatearPesos(ok.copago)}` : vacio}</td>
+                <td className="text-right whitespace-nowrap">{ok ? `${porcentajeTexto} %` : vacio}</td>
+              </tr>
+              <tr className="h-13 border-b border-linea">
+                <th scope="row" className="font-normal">
+                  <span className="mr-2.5 inline-block size-3 rounded-full bg-accion/30" aria-hidden="true" />
+                  Cubre la aseguradora
+                </th>
+                <td className="text-right whitespace-nowrap">{ok ? `$ ${formatearPesos(ok.valorAseguradora)}` : vacio}</td>
+                <td className="text-right whitespace-nowrap">{ok ? `${formatearPorcentaje(ok.porcentajeAseguradora)} %` : vacio}</td>
+              </tr>
+              <tr className="h-13 font-bold">
+                <th scope="row">Valor del servicio</th>
+                <td className="text-right whitespace-nowrap">{ok ? `$ ${formatearPesos(ok.servicio)}` : vacio}</td>
+                <td className="text-right whitespace-nowrap">{ok ? '100 %' : vacio}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p className="mt-5 max-w-[65ch] text-gris">
+            {ok ? (
+              <>
+                Verificación: $ {formatearPesos(ok.servicio)} × {porcentajeTexto} % = $ {formatearPesos(ok.verificacion)}
+                {!ok.coincide && (
+                  <span className="ml-2 rounded-lg bg-falta px-2 py-0.5 font-semibold text-sobre-falta">
+                    No coincide con el copago
+                  </span>
+                )}
+              </>
+            ) : resultado.estado === 'error' ? (
+              'Corrige los valores para ver el resultado.'
+            ) : (
+              'Escribe los dos valores. El resultado se calcula al instante.'
+            )}
+          </p>
+          </div>
         </section>
       </div>
     </section>

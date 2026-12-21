@@ -119,7 +119,7 @@ def procesar():
 def _procesar_a_disco(eps: eps_config.EpsConfig, entradas: list, mapeo: dict[str, str], salida: Path) -> list:
     modo_salida = eps.modo_salida
 
-    if modo_salida in ("zip_por_factura", "coomeva"):
+    if modo_salida in modo_por_factura.MODOS:
         return modo_por_factura.procesar(entradas, mapeo, salida, modo_salida, eps.nit)["resumenes"]
 
     if modo_salida == "soporte_rips":

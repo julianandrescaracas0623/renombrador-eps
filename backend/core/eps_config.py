@@ -8,6 +8,7 @@ modo_salida:
                        (lógica de RENOMBRADOR-2.0.ipynb, hoy usada por FOMAG)
   - "zip_por_factura" -> un ZIP plano FAC_<factura>.zip por factura (Seguros Bolívar)
   - "coomeva"       -> un ZIP <NIT>_<factura>.zip de PDF por factura y los RIPS JSON aparte
+  - "sura"          -> una carpeta por paso del portal: facturas, soportes y RIPS con CUV
 
 categoria agrupa las entidades en la interfaz: "eps" o "prepagada" (medicina prepagada).
 estructura es una vista previa del resultado que la interfaz muestra tal cual.
@@ -101,6 +102,31 @@ EPS_DISPONIBLES: dict[str, EpsConfig] = {
             "    CRC_900472731_SI34030.pdf",
         ),
         mapeo_default={"SI": f"FEV_{NIT_IPS}_SI"},
+        nit=NIT_IPS,
+    ),
+    "sura": EpsConfig(
+        id="sura",
+        nombre="Seguros Sura",
+        modo_salida="sura",
+        categoria="prepagada",
+        descripcion="Una carpeta por cada paso del portal de Sura (facturas, soportes, RIPS y CUV). Las facturas incompletas quedan aparte.",
+        estructura=(
+            "RADICACION_SURA/",
+            "  PASO_2_FACTURAS/",
+            "    900472731_SI_34153.pdf",
+            "  PASO_3_SOPORTES/",
+            "    900472731_SI_34153.zip",
+            "      900472731_SI_34153/",
+            "        HEV_900472731_SI34153.pdf",
+            "        CRC_900472731_SI34153.pdf",
+            "  PASO_4_RIPS_Y_CUV/",
+            "    900472731_SI_34153/",
+            "      SI34153.json",
+            "      ResultadosMSPS_SI34153_ID123456789_A_CUV.txt",
+            "  PENDIENTES/",
+            "    (facturas incompletas, con sus nombres originales)",
+        ),
+        mapeo_default={"SI": f"{NIT_IPS}_SI_", f"FEV_{NIT_IPS}_SI": f"{NIT_IPS}_SI_"},
         nit=NIT_IPS,
     ),
 }

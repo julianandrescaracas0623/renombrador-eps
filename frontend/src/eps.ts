@@ -7,6 +7,7 @@ const DESCRIPCION_MODO: Record<string, string> = {
   soporte_rips: 'Sop.zip y Rips.zip, con una carpeta por factura.',
   zip_por_factura: 'Un ZIP por factura dentro de una carpeta.',
   coomeva: 'Un ZIP por factura con los PDF; los RIPS JSON y el CUV van aparte en RIPS_COOMEVA/.',
+  sura: 'Una carpeta por cada paso del portal; las facturas incompletas quedan en PENDIENTES/.',
 }
 
 export function descripcionEps(eps: EpsConfig): string {

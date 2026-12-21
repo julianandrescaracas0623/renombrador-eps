@@ -1,6 +1,6 @@
 """Modos de salida con un ZIP por factura (medicina prepagada).
 
-Ambos modos juntan los archivos de todos los ZIP subidos, los agrupan por factura
+Todos los modos juntan los archivos de todos los ZIP subidos, los agrupan por factura
 (SI34030) aunque vengan en ZIP distintos y arman un ZIP plano por cada una.
 
 'zip_por_factura' (Seguros Bolívar, ver guia/seguros bolivar guia/SI34030):
@@ -18,6 +18,11 @@ Ambos modos juntan los archivos de todos los ZIP subidos, los agrupan por factur
     RIPS_COOMEVA/  con los RIPS JSON y sus CUV, que se cargan antes y aparte para
         validar las facturas. El XML no se carga en el portal, así que no se incluye.
 
+'sura' (portal de Seguros SURA, reglas de nombres en sura.py):
+    RADICACION_SURA/ con una carpeta por paso del portal. Una sola factura incompleta le
+        impide avanzar al lote entero, así que esas se apartan en PENDIENTES/ con sus
+        nombres originales, para completarlas y volverlas a procesar.
+
 La decisión de qué nombre lleva cada archivo y qué avisos genera el lote se toma solo
 con los nombres (planificar_zip, calcular_avisos), así que la previsualización del lote
 (previsualizar.py) usa exactamente las mismas reglas que el procesamiento real.
@@ -31,10 +36,11 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePath
 from typing import BinaryIO
 
+from . import sura
 from .modo_soporte_rips import ZipInvalido, _carpeta_factura
 from .prefijos import detectar_omitir_epi, ordenar_prefijos, renombrar_stem
 
-MODOS = ("zip_por_factura", "coomeva")
+MODOS = ("zip_por_factura", "coomeva", "sura")
 
 CARPETA_BOLIVAR = "FACTURAS_BOLIVAR"
 CARPETA_SOPORTES_COOMEVA = "SOPORTES_COOMEVA"
@@ -53,8 +59,9 @@ ABREVIATURAS_COOMEVA = frozenset(
 class ArchivoPlan:
     ruta: PurePath  # en disco al procesar; la ruta dentro del ZIP al previsualizar
     nombre: str  # nombre final dentro del ZIP de la factura
-    tipo: str  # 'pdf' | 'rips' | 'cuv' | 'xml' | 'otro'
+    tipo: str  # 'pdf' | 'excel' | 'rips' | 'cuv' | 'xml' | 'otro'
     tamano: int = 0
+    es_factura: bool = False  # solo Sura: el PDF de la factura va aparte de los soportes
 
 
 @dataclass
@@ -67,10 +74,13 @@ class FacturaPlan:
     def de_tipo(self, tipo: str) -> list[ArchivoPlan]:
         return [a for a in self.archivos if a.tipo == tipo]
 
+    def soportes(self) -> list[ArchivoPlan]:
+        return [a for a in self.archivos if a.tipo in ("pdf", "excel") and not a.es_factura]
+
     @property
     def reconocida(self) -> bool:
         """Un archivo suelto que no es soporte ni RIPS (notas.docx) no define una factura."""
-        return any(a.tipo != "otro" for a in self.archivos)
+        return any(a.tipo not in ("otro", "excel") for a in self.archivos)
 
 
 @dataclass
@@ -83,6 +93,7 @@ class Plan:
     facturas: dict[str, FacturaPlan] = field(default_factory=dict)
     usados: dict[str, set[str]] = field(default_factory=dict)
     ejemplos: list[tuple[str, str]] = field(default_factory=list)
+    duplicadas: set[str] = field(default_factory=set)  # facturas con archivos repetidos
 
     def reconocidas(self) -> list[tuple[str, FacturaPlan]]:
         return sorted((f, i) for f, i in self.facturas.items() if i.reconocida)
@@ -90,8 +101,8 @@ class Plan:
     def __post_init__(self) -> None:
         if self.modo not in MODOS:
             raise ValueError(f"Modo de salida no soportado: {self.modo}")
-        if self.modo == "coomeva" and not self.nit:
-            raise ValueError("Coomeva necesita el NIT del prestador para nombrar los ZIP.")
+        if self.modo in ("coomeva", "sura") and not self.nit:
+            raise ValueError("Esta aseguradora necesita el NIT del prestador para nombrar los archivos.")
         self.prefijos_ordenados = ordenar_prefijos(self.mapeo)
         self.prefijos_id = _prefijos_factura(self.mapeo)
 
@@ -126,6 +137,17 @@ def _nombre_bolivar(archivo: PurePath, tipo: str, factura: str, nuevo_stem_pdf: 
     if tipo == "xml":
         return f"{factura}.xml"
     return archivo.name
+
+
+def _nombre_sura(archivo: PurePath, tipo: str, factura: str, nuevo_stem: str, nit: str, es_factura: bool) -> str:
+    if es_factura:
+        return f"{sura.nombre_radicacion(nit, factura)}.pdf"
+    if tipo == "rips":
+        return f"{factura}.json"
+    if tipo == "cuv":
+        # El número de proceso se completa al procesar, cuando se puede leer el archivo
+        return sura.nombre_cuv(factura)
+    return f"{sura.limpiar_nombre(nuevo_stem)}{archivo.suffix.lower()}"
 
 
 def _sin_duplicar(nombre: str, usados: set[str]) -> tuple[str, bool]:
@@ -165,9 +187,18 @@ def planificar_zip(plan: Plan, archivos: list[tuple[PurePath, int]], raiz: PureP
         tipo = _clasificar(ruta)
         conteo[tipo] += 1
         nuevo_stem = renombrar_stem(ruta.stem, plan.prefijos_ordenados, omitir_epi)
+        es_factura = False
 
         if plan.modo == "zip_por_factura":
             nombre = _nombre_bolivar(ruta, tipo, factura, nuevo_stem)
+        elif plan.modo == "sura":
+            if tipo == "otro" and ruta.suffix.lower() in sura.EXTENSIONES_EXCEL:
+                tipo = "excel"
+            if tipo in ("xml", "otro"):
+                omitidos += 1
+                continue
+            es_factura = tipo == "pdf" and sura.es_pdf_factura(ruta.stem, factura, plan.nit)
+            nombre = _nombre_sura(ruta, tipo, factura, nuevo_stem, plan.nit, es_factura)
         elif tipo == "pdf":
             nombre = f"{nuevo_stem}{ruta.suffix.lower()}"
         elif tipo in ("rips", "cuv"):
@@ -189,9 +220,10 @@ def planificar_zip(plan: Plan, archivos: list[tuple[PurePath, int]], raiz: PureP
         nombre, duplicado = _sin_duplicar(nombre, plan.usados.setdefault(espacio, set()))
         if duplicado:
             conflictos += 1
+            plan.duplicadas.add(factura)
 
         plan.facturas.setdefault(factura, FacturaPlan()).archivos.append(
-            ArchivoPlan(ruta, nombre, tipo, tamano)
+            ArchivoPlan(ruta, nombre, tipo, tamano, es_factura)
         )
 
     resumen = {
@@ -206,7 +238,7 @@ def planificar_zip(plan: Plan, archivos: list[tuple[PurePath, int]], raiz: PureP
         "xml_archivos": conteo["xml"],
         "otros_archivos": conteo["otro"],
     }
-    if plan.modo == "coomeva":
+    if plan.modo in ("coomeva", "sura"):
         resumen["archivos_omitidos"] = omitidos
     return resumen
 
@@ -226,6 +258,8 @@ def calcular_avisos(plan: Plan) -> dict[str, list[str]]:
     if plan.modo == "zip_por_factura":
         avisos["facturas_sin_xml"] = []
         prefijo_factura = "FAC_"
+    elif plan.modo == "sura":
+        return _avisos_sura(plan, avisos)
     else:
         avisos["pdfs_excedidos"] = []
         avisos["pdfs_mal_nombrados"] = []
@@ -261,10 +295,74 @@ def calcular_avisos(plan: Plan) -> dict[str, list[str]]:
     return avisos
 
 
-def _escribir_zip(destino: Path, archivos: list[ArchivoPlan]) -> None:
+def _avisos_sura(plan: Plan, avisos: dict[str, list[str]]) -> dict[str, list[str]]:
+    avisos["facturas_duplicadas"] = []
+    for factura, info in plan.reconocidas():
+        if not any(a.es_factura for a in info.archivos):
+            avisos["facturas_sin_fev"].append(factura)
+        if not info.soportes():
+            avisos["facturas_sin_soportes"].append(factura)
+        if not info.tiene("rips"):
+            avisos["facturas_sin_rips"].append(factura)
+        if not info.tiene("cuv"):
+            avisos["facturas_sin_cuv"].append(factura)
+        if factura in plan.duplicadas:
+            avisos["facturas_duplicadas"].append(factura)
+    return avisos
+
+
+def zips_a_generar(plan: Plan, avisos: dict[str, list[str]]) -> int:
+    if plan.modo == "sura":
+        apartadas = {factura for lista in avisos.values() for factura in lista}
+        return sum(1 for factura, _ in plan.reconocidas() if factura not in apartadas)
+    return sum(1 for _, info in plan.reconocidas() if plan.modo == "zip_por_factura" or info.tiene("pdf"))
+
+
+def _escribir_zip(destino: Path, archivos: list[ArchivoPlan], carpeta: str = "") -> None:
     with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED) as zf:
         for archivo in archivos:
-            zf.write(archivo.ruta, arcname=archivo.nombre)
+            zf.write(archivo.ruta, arcname=f"{carpeta}{archivo.nombre}")
+
+
+def _escribir_sura(plan: Plan, avisos: dict[str, list[str]], contenedor: zipfile.ZipFile, paquetes: Path) -> int:
+    """Arma las carpetas de cada paso del portal y aparta las facturas que lo frenarían."""
+    apartadas = {factura for lista in avisos.values() for factura in lista}
+    avisos["cuv_invalidos"] = []
+    zips_generados = 0
+
+    for factura, info in plan.reconocidas():
+        for cuv in info.de_tipo("cuv"):
+            try:
+                nombre = sura.validar_cuv(Path(cuv.ruta), factura)
+            except sura.CuvInvalido as error:
+                avisos["cuv_invalidos"].append(f"{factura}: {error}")
+                apartadas.add(factura)
+            else:
+                cuv.nombre = nombre
+
+        if factura in apartadas:
+            usados: set[str] = set()
+            for archivo in info.archivos:
+                original, _ = _sin_duplicar(archivo.ruta.name, usados)
+                contenedor.write(archivo.ruta, f"{sura.PENDIENTES}/{factura}/{original}", zipfile.ZIP_DEFLATED)
+            continue
+
+        radicacion = sura.nombre_radicacion(plan.nit, factura)
+        for archivo in info.archivos:
+            if archivo.es_factura:
+                contenedor.write(archivo.ruta, f"{sura.PASO_FACTURAS}/{archivo.nombre}", zipfile.ZIP_DEFLATED)
+            elif archivo.tipo in ("rips", "cuv"):
+                contenedor.write(
+                    archivo.ruta, f"{sura.PASO_RIPS}/{radicacion}/{archivo.nombre}", zipfile.ZIP_DEFLATED
+                )
+
+        paquete = paquetes / f"{radicacion}.zip"
+        _escribir_zip(paquete, info.soportes(), f"{radicacion}/")
+        contenedor.write(paquete, f"{sura.PASO_SOPORTES}/{paquete.name}")
+        paquete.unlink()
+        zips_generados += 1
+
+    return zips_generados
 
 
 def procesar(
@@ -274,7 +372,7 @@ def procesar(
     modo: str,
     nit: str = "",
 ) -> dict:
-    """Escribe en destino un ZIP con un ZIP por factura según el modo ('zip_por_factura' o 'coomeva')."""
+    """Escribe en destino un ZIP con un ZIP por factura según el modo (ver MODOS)."""
     plan = Plan(modo, mapeo, nit)
     resumenes = []
 
@@ -305,7 +403,10 @@ def procesar(
         zips_generados = 0
 
         with zipfile.ZipFile(destino, "w", zipfile.ZIP_STORED) as contenedor:
-            for factura, info in plan.reconocidas():
+            if modo == "sura":
+                zips_generados = _escribir_sura(plan, avisos, contenedor, paquetes)
+
+            for factura, info in plan.reconocidas() if modo != "sura" else ():
                 paquete = paquetes / nombre_zip_factura(plan, factura)
 
                 if modo == "zip_por_factura":

@@ -1,41 +1,40 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/inter';
 
 /*
- * Paleta tomada del logo de la IPS: azul para las acciones y el rojo vinotinto
- * solo para lo que falta o falla. La hoja blanca (hoja) va sobre la mesa (mesa) y
- * las aseguradoras y los módulos son pestañas que se unen a ella.
+ * Azules de la marca Radi: marino en la navegación y en el panel del lote, azul vivo
+ * para las acciones, y rojo solo para lo que falta o falla.
  */
 :root {
   color-scheme: light;
-  --mesa: #e8eef3;
+  --mesa: #f3f6fb;
   --hoja: #ffffff;
-  --tinta: #15212b;
-  --gris: #51626f;
-  --linea: #ccd7df;
-  --barra: #0c426c;
-  --accion: #0b629f;
-  --accion-fuerte: #084a79;
+  --tinta: #101b33;
+  --gris: #56657f;
+  --linea: #e2e8f2;
+  --borde: #8b9ab3;
+  --accion: #1c68dc;
+  --accion-fuerte: #1552b3;
   --sobre-accion: #ffffff;
-  --falta: #fbe6e4;
-  --falta-fuerte: #d98f8a;
-  --sobre-falta: #a80000;
+  --falta: #fdeceb;
+  --falta-fuerte: #ff8f86;
+  --sobre-falta: #b3261e;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --mesa: #0e151b;
-  --hoja: #18222b;
-  --tinta: #e3eaf0;
-  --gris: #9fb0bd;
-  --linea: #32414d;
-  --barra: #0b2c47;
-  --accion: #74bdf2;
-  --accion-fuerte: #9ed2f8;
-  --sobre-accion: #08192a;
-  --falta: #47201e;
-  --falta-fuerte: #a2504a;
-  --sobre-falta: #ffb3ab;
+  --mesa: #0a1122;
+  --hoja: #111a2f;
+  --tinta: #e8eefa;
+  --gris: #9fb0cd;
+  --linea: #223150;
+  --borde: #6379a0;
+  --accion: #75b4ff;
+  --accion-fuerte: #a0ccff;
+  --sobre-accion: #08152d;
+  --falta: #43202a;
+  --falta-fuerte: #ff8f86;
+  --sobre-falta: #ffb4ab;
 }
 
 @theme inline {
@@ -44,22 +43,22 @@
   --color-tinta: var(--tinta);
   --color-gris: var(--gris);
   --color-linea: var(--linea);
-  --color-barra: var(--barra);
+  --color-borde: var(--borde);
   --color-accion: var(--accion);
   --color-accion-fuerte: var(--accion-fuerte);
   --color-sobre-accion: var(--sobre-accion);
   --color-falta: var(--falta);
   --color-falta-fuerte: var(--falta-fuerte);
   --color-sobre-falta: var(--sobre-falta);
-  --font-sans: 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
-  --animate-sello: sello 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --animate-listo: listo 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
   --animate-avance: avance 1.3s ease-in-out infinite;
 }
 
-@keyframes sello {
+@keyframes listo {
   from {
     opacity: 0;
-    scale: 1.35;
+    scale: 0.6;
   }
 }
 
@@ -99,11 +98,24 @@
   }
 }
 
-/* Nombres de archivo y prefijos: la misma familia, más angosta y con números alineados */
+/* Nombres de archivo y prefijos: números alineados y corte en cualquier punto */
 @utility nombre {
-  font-stretch: 88%;
+  letter-spacing: -0.005em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+/* Degradado de la marca, igual en claro y en oscuro */
+@utility fondo-marca {
+  background:
+    radial-gradient(46rem 24rem at 100% -20%, #2a74c6 0%, #2a74c600 70%),
+    linear-gradient(112deg, #0a1230 0%, #0f2456 42%, #1a4fa3 100%);
+}
+
+@utility fondo-lateral {
+  background:
+    radial-gradient(22rem 18rem at 0% 104%, #2f7bd0 0%, #2f7bd000 72%),
+    linear-gradient(180deg, #0a1230 0%, #0f2456 70%, #143a86 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -26,20 +26,20 @@ export default function ListaAvisos({ avisos, abiertos = false }: Props) {
   }
 
   return (
-    <div className="border-t border-linea">
+    <div className="space-y-2.5">
       <p className="sr-only" role="status">
         {copiado && (copiado.ok ? 'Lista copiada.' : 'No se pudo copiar la lista.')}
       </p>
       {avisos.map(({ campo, titulo, ayuda, grupos }) => {
         const lista = grupos.flatMap((g) => g.lista)
         return (
-          <details key={campo} className="group border-b border-linea" open={abiertos}>
-            <summary className={`${resumenPlegable} py-2.5`}>
+          <details key={campo} className="group rounded-xl bg-falta/60" open={abiertos}>
+            <summary className={`${resumenPlegable} px-4 py-3`}>
               {titulo}
-              <span className="rounded-xs bg-falta px-1.5 text-sobre-falta tabular-nums">{lista.length}</span>
+              <span className="rounded-full bg-sobre-falta px-2 text-sm leading-5.5 text-hoja tabular-nums">{lista.length}</span>
             </summary>
-            <div className="max-w-[75ch] pb-4 pl-[15px]">
-              <p className="text-gris">{ayuda}</p>
+            <div className="max-w-[75ch] px-4 pb-4 sm:pl-[2.1rem]">
+              <p>{ayuda}</p>
               {grupos.map((grupo, i) => (
                 <div key={`${i}-${grupo.archivo}`} className="mt-2.5">
                   {grupo.archivo && <p className="nombre text-sm text-gris">{grupo.archivo}</p>}

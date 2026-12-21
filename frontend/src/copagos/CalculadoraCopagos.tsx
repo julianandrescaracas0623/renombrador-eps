@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { boton } from '../estilos'
+import { boton, panel } from '../estilos'
+import { IconCopiar } from '../icons'
 import { copiarAlPortapapeles } from '../portapapeles'
 import CampoPesos from './CampoPesos'
 import { calcularCopago, formatearPesos, formatearPorcentaje } from './calculo'
@@ -44,17 +45,17 @@ export default function CalculadoraCopagos({ activa }: Props) {
     <section
       hidden={!activa}
       aria-labelledby="titulo-copagos"
-      className="mx-auto w-full max-w-[100rem] px-4 py-6 lg:px-8 lg:pb-8"
+      className="mx-auto w-full max-w-[96rem] px-4 py-5 lg:px-7 lg:py-6"
     >
-      <div className="grid rounded-md bg-hoja lg:grid-cols-[minmax(20rem,28rem)_1fr]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(20rem,26rem)_1fr]">
         <form
-          className="space-y-6 px-5 py-7 lg:px-8"
+          className={`${panel} space-y-6 px-5 py-6 lg:px-7`}
           onSubmit={(e) => e.preventDefault()}
           aria-labelledby="titulo-copagos"
           noValidate
         >
           <div>
-            <h1 id="titulo-copagos" tabIndex={-1} className="text-2xl leading-tight font-bold focus:outline-none">
+            <h1 id="titulo-copagos" tabIndex={-1} className="text-2xl leading-tight font-bold tracking-tight focus:outline-none">
               Copago de medicina prepagada
             </h1>
             <p className="mt-1 text-gris">Qué parte del servicio paga el paciente y cuánto cubre la aseguradora.</p>
@@ -79,7 +80,7 @@ export default function CalculadoraCopagos({ activa }: Props) {
             error={errorCopago}
           />
 
-          <p className="border-t border-linea pt-4 text-sm text-gris">
+          <p className="rounded-xl bg-mesa px-4 py-3 text-sm text-gris">
             Porcentaje = valor que paga el paciente ÷ valor del servicio × 100
           </p>
 
@@ -94,24 +95,26 @@ export default function CalculadoraCopagos({ activa }: Props) {
         </form>
 
         <section
-          className="border-t border-linea px-5 py-7 lg:border-t-0 lg:border-l lg:px-12"
+          className={`${panel} overflow-hidden`}
           aria-labelledby="copagos-resultado-titulo"
         >
-          <h2 id="copagos-resultado-titulo" className="font-semibold">
+          <div className="fondo-marca px-5 py-6 text-white [--accion:#ffffff] lg:px-8">
+          <h2 id="copagos-resultado-titulo" className="text-white/80">
             Porcentaje de copago
           </h2>
 
           <div className="mt-1 flex flex-wrap items-center gap-x-8 gap-y-3">
             <p
-              className="text-6xl leading-tight font-bold tracking-tight font-stretch-90% tabular-nums"
+              className="text-6xl leading-tight font-bold tracking-tighter tabular-nums"
               role="status"
               aria-live="polite"
               aria-atomic="true"
             >
-              {porcentajeTexto ? `${porcentajeTexto} %` : vacio}
+              {porcentajeTexto ? `${porcentajeTexto} %` : <span className="text-white/50">–</span>}
             </p>
             {ok && (
-              <button type="button" className={boton.primario} onClick={() => void copiarPorcentaje()}>
+              <button type="button" className={boton.claro} onClick={() => void copiarPorcentaje()}>
+                <IconCopiar size={17} />
                 {copiado === 'ok' ? 'Porcentaje copiado' : 'Copiar porcentaje'}
               </button>
             )}
@@ -120,13 +123,13 @@ export default function CalculadoraCopagos({ activa }: Props) {
             {copiado === 'ok' ? `Se copió ${porcentajeTexto} al portapapeles.` : ''}
           </p>
           {copiado === 'error' && (
-            <p className="mt-2 font-semibold text-sobre-falta" role="alert">
+            <p className="mt-2 w-fit rounded-lg bg-[#ffdad6] px-3 py-1.5 font-semibold text-[#8c1d18]" role="alert">
               No se pudo copiar. Selecciona el porcentaje y cópialo manualmente.
             </p>
           )}
 
           <div
-            className="mt-6 flex h-3 max-w-2xl gap-0.5 overflow-hidden rounded-xs bg-mesa"
+            className="mt-5 flex h-3 gap-0.5 overflow-hidden rounded-full bg-white/15"
             role="img"
             aria-label={
               ok
@@ -136,42 +139,44 @@ export default function CalculadoraCopagos({ activa }: Props) {
           >
             {ok && (
               <>
-                <span className="bg-accion" style={{ width: `${ok.porcentajeCopago}%` }} />
-                <span className="flex-1 bg-accion/30" />
+                <span className="bg-[#6cc8ff] transition-[width] duration-300" style={{ width: `${ok.porcentajeCopago}%` }} />
+                <span className="flex-1 bg-white/35" />
               </>
             )}
           </div>
+          </div>
 
-          <table className="mt-4 w-full max-w-2xl text-left tabular-nums">
+          <div className="px-5 py-5 lg:px-8">
+          <table className="w-full text-left tabular-nums">
             <caption className="sr-only">Reparto del valor del servicio</caption>
             <thead>
-              <tr className="border-b-2 border-tinta *:py-2 *:font-semibold">
+              <tr className="border-b border-linea text-sm text-gris *:py-2.5 *:font-medium">
                 <th scope="col">Concepto</th>
                 <th scope="col" className="text-right">Valor</th>
                 <th scope="col" className="w-32 text-right">Porcentaje</th>
               </tr>
             </thead>
             <tbody>
-              <tr className="h-11 border-b border-linea">
+              <tr className="h-13 border-b border-linea">
                 <th scope="row" className="font-normal">
-                  <span className="mr-2.5 inline-block size-3 rounded-xs bg-accion" aria-hidden="true" />
+                  <span className="mr-2.5 inline-block size-3 rounded-full bg-accion" aria-hidden="true" />
                   Paga el paciente
                 </th>
-                <td className="text-right">{ok ? `$ ${formatearPesos(ok.copago)}` : vacio}</td>
-                <td className="text-right">{ok ? `${porcentajeTexto} %` : vacio}</td>
+                <td className="text-right whitespace-nowrap">{ok ? `$ ${formatearPesos(ok.copago)}` : vacio}</td>
+                <td className="text-right whitespace-nowrap">{ok ? `${porcentajeTexto} %` : vacio}</td>
               </tr>
-              <tr className="h-11 border-b border-linea">
+              <tr className="h-13 border-b border-linea">
                 <th scope="row" className="font-normal">
-                  <span className="mr-2.5 inline-block size-3 rounded-xs bg-accion/30" aria-hidden="true" />
+                  <span className="mr-2.5 inline-block size-3 rounded-full bg-accion/30" aria-hidden="true" />
                   Cubre la aseguradora
                 </th>
-                <td className="text-right">{ok ? `$ ${formatearPesos(ok.valorAseguradora)}` : vacio}</td>
-                <td className="text-right">{ok ? `${formatearPorcentaje(ok.porcentajeAseguradora)} %` : vacio}</td>
+                <td className="text-right whitespace-nowrap">{ok ? `$ ${formatearPesos(ok.valorAseguradora)}` : vacio}</td>
+                <td className="text-right whitespace-nowrap">{ok ? `${formatearPorcentaje(ok.porcentajeAseguradora)} %` : vacio}</td>
               </tr>
-              <tr className="h-11 font-bold">
+              <tr className="h-13 font-bold">
                 <th scope="row">Valor del servicio</th>
-                <td className="text-right">{ok ? `$ ${formatearPesos(ok.servicio)}` : vacio}</td>
-                <td className="text-right">{ok ? '100 %' : vacio}</td>
+                <td className="text-right whitespace-nowrap">{ok ? `$ ${formatearPesos(ok.servicio)}` : vacio}</td>
+                <td className="text-right whitespace-nowrap">{ok ? '100 %' : vacio}</td>
               </tr>
             </tbody>
           </table>
@@ -181,7 +186,7 @@ export default function CalculadoraCopagos({ activa }: Props) {
               <>
                 Verificación: $ {formatearPesos(ok.servicio)} × {porcentajeTexto} % = $ {formatearPesos(ok.verificacion)}
                 {!ok.coincide && (
-                  <span className="ml-2 rounded-xs bg-falta px-1.5 font-semibold text-sobre-falta">
+                  <span className="ml-2 rounded-lg bg-falta px-2 py-0.5 font-semibold text-sobre-falta">
                     No coincide con el copago
                   </span>
                 )}
@@ -192,6 +197,7 @@ export default function CalculadoraCopagos({ activa }: Props) {
               'Escribe los dos valores. El resultado se calcula al instante.'
             )}
           </p>
+          </div>
         </section>
       </div>
     </section>

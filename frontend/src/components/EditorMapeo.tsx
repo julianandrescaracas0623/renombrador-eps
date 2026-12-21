@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { boton, campo } from '../estilos'
-import { IconFlecha, IconTrash } from '../icons'
+import { IconCheck, IconFlecha, IconLapiz, IconMas, IconTrash } from '../icons'
 
 export interface ParPrefijo {
   origen: string
@@ -37,45 +37,45 @@ export default function EditorMapeo({ pares, onCambiar, modificado, onRestablece
 
   return (
     <section aria-labelledby="reglas-titulo">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="reglas-titulo" className="text-sm text-gris">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h2 id="reglas-titulo" className="text-sm font-medium text-gris">
           Reglas de renombrado{modificado && ' (modificadas)'}
         </h2>
+        {!abierto && (
+          <ul className="nombre flex min-w-0 flex-1 flex-wrap gap-2 text-sm max-sm:order-last max-sm:basis-full" aria-label="Reglas activas">
+            {validas.length === 0 && <li>Sin reglas: los nombres no cambian.</li>}
+            {validas.map((p, i) => (
+              <li key={`${i}-${p.origen}`} className="flex items-center gap-1.5 rounded-lg bg-mesa px-2.5 py-1">
+                <span className="text-gris">{p.origen.trim()}</span>
+                <span className="text-gris">
+                  <IconFlecha size={12} />
+                </span>
+                <span className="sr-only">pasa a</span>
+                <span className="font-semibold">{p.destino.trim()}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         <button
           type="button"
-          className={`${boton.texto} text-sm`}
+          className={`${boton.texto} ml-auto text-sm`}
           onClick={() => setAbierto((a) => !a)}
           aria-expanded={abierto}
           aria-controls="editor-reglas"
         >
+          {abierto ? <IconCheck size={15} /> : <IconLapiz size={14} />}
           {abierto ? 'Listo' : 'Editar'}
         </button>
       </div>
 
-      {!abierto && (
-        <ul className="nombre mt-2 space-y-2 text-sm" aria-label="Reglas activas">
-          {validas.length === 0 && <li>Sin reglas: los nombres no cambian.</li>}
-          {validas.map((p, i) => (
-            <li key={`${i}-${p.origen}`} className="flex flex-wrap items-center gap-x-1.5">
-              <span className="text-gris">{p.origen.trim()}</span>
-              <span className="text-gris">
-                <IconFlecha size={12} />
-              </span>
-              <span className="sr-only">pasa a</span>
-              <span className="font-semibold">{p.destino.trim()}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-
       <fieldset disabled={deshabilitado} id="editor-reglas" hidden={!abierto} className="mt-3">
         <legend className="sr-only">Reglas de renombrado</legend>
 
-        <ul className="space-y-3">
+        <ul className="grid gap-3 md:grid-cols-2">
           {pares.map((par, indice) => {
             const incompleta = Boolean(par.origen.trim()) !== Boolean(par.destino.trim())
             return (
-              <li key={indice} className="flex items-center gap-1 border-b border-linea pb-3">
+              <li key={indice} className="flex items-center gap-1 rounded-xl bg-mesa py-3 pr-1.5 pl-3.5">
                 <div className="grid flex-1 grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-1.5 text-sm">
                   <label htmlFor={`regla-${indice}-origen`} className="text-gris">
                     De
@@ -83,7 +83,7 @@ export default function EditorMapeo({ pares, onCambiar, modificado, onRestablece
                   <input
                     id={`regla-${indice}-origen`}
                     type="text"
-                    className={`${campo} nombre h-8`}
+                    className={`${campo} nombre h-9`}
                     placeholder="SI"
                     value={par.origen}
                     onChange={(e) => actualizarPar(indice, 'origen', e.target.value)}
@@ -98,7 +98,7 @@ export default function EditorMapeo({ pares, onCambiar, modificado, onRestablece
                   <input
                     id={`regla-${indice}-destino`}
                     type="text"
-                    className={`${campo} nombre h-8`}
+                    className={`${campo} nombre h-9`}
                     placeholder="FEV_900472731_SI"
                     value={par.destino}
                     onChange={(e) => actualizarPar(indice, 'destino', e.target.value)}
@@ -135,7 +135,7 @@ export default function EditorMapeo({ pares, onCambiar, modificado, onRestablece
 
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           <button type="button" className={boton.texto} onClick={agregarPar}>
-            Agregar regla
+            <IconMas size={15} /> Agregar regla
           </button>
           {modificado && (
             <button type="button" className={boton.texto} onClick={onRestablecer}>

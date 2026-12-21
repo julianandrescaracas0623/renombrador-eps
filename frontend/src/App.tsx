@@ -3,6 +3,8 @@ import BotonTema from './components/BotonTema'
 import type { Tema } from './components/BotonTema'
 import Enlace from './components/Enlace'
 import CalculadoraCopagos from './copagos/CalculadoraCopagos'
+import { opcionMenu } from './estilos'
+import { IconMarca, IconPorcentaje, IconSubir } from './icons'
 import NoEncontrada from './paginas/NoEncontrada'
 import Renombrador from './paginas/Renombrador'
 import { useRuta } from './router'
@@ -20,8 +22,8 @@ function obtenerTemaInicial(): Tema {
 }
 
 const RUTAS = [
-  { ruta: '/', titulo: 'Radicación', documento: 'Radi: cuentas médicas listas para radicar' },
-  { ruta: '/copagos', titulo: 'Copagos', documento: 'Calculadora de copagos · Radi' },
+  { ruta: '/', titulo: 'Radicación', Icono: IconSubir, documento: 'Radi: cuentas médicas listas para radicar' },
+  { ruta: '/copagos', titulo: 'Copagos', Icono: IconPorcentaje, documento: 'Calculadora de copagos · Radi' },
 ] as const
 
 export default function App() {
@@ -56,27 +58,33 @@ export default function App() {
   }, [actual])
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col lg:pl-60">
       <a
-        className="sr-only z-50 rounded-sm bg-hoja px-4 py-2 font-semibold text-tinta focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+        className="sr-only z-50 rounded-lg bg-hoja px-4 py-2 font-semibold text-tinta focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
         href="#contenido"
       >
         Saltar al contenido
       </a>
 
-      <header className="bg-barra text-white [--accion:#ffffff]">
-        <div className="mx-auto flex max-w-[100rem] flex-wrap items-end gap-x-2 px-4 sm:gap-x-10 pt-3 lg:px-8">
-          <p className="pb-3 text-lg leading-7 font-bold font-stretch-110%">Radi</p>
+      {/* En pantallas grandes es una barra lateral; en las demás, la franja de arriba */}
+      <header className="fondo-lateral z-20 text-white [--accion:#ffffff] lg:fixed lg:inset-y-0 lg:left-0 lg:w-60">
+        <div className="flex h-full flex-wrap items-center gap-x-3 px-4 pt-3 pb-2 lg:flex-col lg:flex-nowrap lg:items-stretch lg:px-4 lg:py-6">
+          <p className="flex items-center gap-3 lg:mb-8 lg:px-2">
+            <span className="grid size-10 place-items-center rounded-xl bg-linear-145 from-[#38b6ff] to-[#1668d8] shadow-lg shadow-[#1668d8]/40">
+              <IconMarca size={22} />
+            </span>
+            <span className="leading-tight">
+              <span className="block text-xl font-bold tracking-tight">Radi</span>
+              <span className="block text-xs text-white/75 max-sm:hidden">Cuentas médicas</span>
+            </span>
+          </p>
 
-          <nav aria-label="Módulos" className="order-last basis-full sm:order-none sm:basis-auto">
-            <ul className="flex gap-1">
-              {RUTAS.map(({ ruta: destino, titulo }) => (
+          <nav aria-label="Módulos" className="order-last basis-full pt-2 lg:order-none lg:basis-auto lg:pt-0">
+            <ul className="flex gap-1 lg:flex-col">
+              {RUTAS.map(({ ruta: destino, titulo, Icono }) => (
                 <li key={destino}>
-                  <Enlace
-                    href={destino}
-                    className="block rounded-t-md px-5 py-2.5 font-semibold text-white/85 hover:bg-white/12 hover:text-white focus-visible:-outline-offset-3 aria-[current=page]:bg-mesa aria-[current=page]:text-tinta"
-                    aria-current={destino === ruta ? 'page' : undefined}
-                  >
+                  <Enlace href={destino} className={opcionMenu} aria-current={destino === ruta ? 'page' : undefined}>
+                    <Icono size={19} />
                     {titulo}
                   </Enlace>
                 </li>
@@ -84,8 +92,8 @@ export default function App() {
             </ul>
           </nav>
 
-          <div className="ml-auto flex items-center pb-2 sm:gap-2">
-            <div ref={setAcciones} />
+          <div ref={setAcciones} className="ml-auto lg:mt-1 lg:ml-0" />
+          <div className="lg:mt-auto">
             <BotonTema tema={tema} onAlternar={() => setTema((t) => (t === 'light' ? 'dark' : 'light'))} />
           </div>
         </div>

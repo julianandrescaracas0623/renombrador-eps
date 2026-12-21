@@ -1,23 +1,34 @@
+import { IconCarpeta, IconCuv, IconJson, IconPdf, IconXml, IconZip } from '../icons'
+
 interface Props {
   lineas: string[]
+}
+
+function icono(nombre: string) {
+  if (nombre.endsWith('.zip')) return <IconZip size={16} />
+  if (nombre.endsWith('/')) return <IconCarpeta size={16} />
+  if (nombre.includes('CUV')) return <IconCuv size={16} />
+  if (nombre.endsWith('.json')) return <IconJson size={16} />
+  if (nombre.endsWith('.xml')) return <IconXml size={16} />
+  return nombre.endsWith('.pdf') ? <IconPdf size={16} /> : null
 }
 
 /** Vista previa del árbol que entrega la aseguradora (indentación de 2 espacios = 1 nivel). */
 export default function EstructuraSalida({ lineas }: Props) {
   return (
-    <ul className="nombre space-y-0.5 text-sm" aria-label="Estructura del archivo de salida">
+    <ul className="nombre space-y-1 text-[0.8125rem] leading-5" aria-label="Estructura del archivo de salida">
       {lineas.map((linea, i) => {
         const nivel = Math.floor((linea.length - linea.trimStart().length) / 2)
         const nombre = linea.trim()
-        const esCarpeta = nombre.endsWith('/')
+        const contenedor = nombre.endsWith('/') || nombre.endsWith('.zip')
 
         return (
-          <li key={i} className="flex">
-            {Array.from({ length: nivel }, (_, n) => (
-              <span key={n} aria-hidden="true" className="-my-0.5 ml-1.5 w-3 shrink-0 border-l border-linea" />
-            ))}
-            <span className={esCarpeta ? 'font-semibold' : nombre.startsWith('(') ? 'text-gris italic' : 'text-gris'}>
-              {nombre}
+          <li key={i} className="flex gap-2" style={{ paddingLeft: `${nivel * 0.875}rem` }}>
+            <span className={`mt-0.5 ${contenedor ? 'text-accion' : nombre.endsWith('.pdf') ? 'text-sobre-falta' : 'text-gris'}`}>
+              {icono(nombre)}
+            </span>
+            <span className={contenedor ? 'font-semibold' : nombre.startsWith('(') ? 'text-gris' : ''}>
+              {nombre.replace(/\/$/, '')}
             </span>
           </li>
         )

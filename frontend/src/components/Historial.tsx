@@ -4,6 +4,7 @@ import { boton } from '../estilos'
 import type { EntradaHistorial } from '../historial'
 import { estaDisponible, formatoFecha, textoExpiracion } from '../historial'
 import { IconCerrar } from '../icons'
+import { formatoPesos } from '../valores'
 import MensajeError from './MensajeError'
 import PanelResultado from './PanelResultado'
 
@@ -76,7 +77,7 @@ export default function Historial({
   return (
     <>
       <div
-        className={`fixed inset-0 z-30 bg-black/40 transition-opacity ${visible ? '' : 'pointer-events-none opacity-0'}`}
+        className={`fixed inset-0 z-30 bg-[#0a1230]/50 backdrop-blur-xs transition-opacity ${visible ? '' : 'pointer-events-none opacity-0'}`}
         onClick={onCerrar}
         aria-hidden="true"
       />
@@ -90,7 +91,7 @@ export default function Historial({
       >
         <header className="flex items-start justify-between gap-4 px-6 pt-5 pb-4">
           <div>
-            <h2 id="historial-titulo" className="text-xl font-bold">
+            <h2 id="historial-titulo" className="text-xl font-bold tracking-tight">
               Historial
             </h2>
             <p className="text-gris">Cada descarga queda disponible durante 24 horas.</p>
@@ -108,7 +109,7 @@ export default function Historial({
         </header>
 
         {entradas.length > 0 && (
-          <div className="flex h-11 items-center justify-between gap-4 border-y border-linea px-6">
+          <div className="flex h-11 items-center justify-between gap-4 border-b border-linea px-6 text-sm">
             <label className="flex items-center gap-3">
               <input
                 type="checkbox"
@@ -124,7 +125,7 @@ export default function Historial({
             {seleccionados.size > 0 && (
               <button
                 type="button"
-                className="font-semibold text-sobre-falta underline decoration-sobre-falta/40 underline-offset-4 hover:decoration-sobre-falta"
+                className="font-semibold text-sobre-falta underline-offset-4 hover:underline"
                 onClick={onEliminar}
               >
                 Eliminar {seleccionados.size}
@@ -140,11 +141,11 @@ export default function Historial({
             </div>
           )}
           {entradas.length === 0 ? (
-            <p className="border-t border-linea pt-5 text-gris">
+            <p className="rounded-xl bg-mesa p-5 text-gris">
               Aún no hay lotes. Los que proceses aparecerán aquí con su fecha y su descarga.
             </p>
           ) : (
-            <ul>
+            <ul className="space-y-3 pt-4">
               {entradas.map((entrada) => {
                 const disponible = estaDisponible(entrada, ahora)
                 const totalRenombrados = entrada.resumen.reduce((acc, r) => acc + (r.pdfs_renombrados ?? 0), 0)
@@ -153,7 +154,7 @@ export default function Historial({
                 const fecha = formatoFecha.format(new Date(entrada.fecha))
 
                 return (
-                  <li key={entrada.id} className="border-b border-linea py-4">
+                  <li key={entrada.id} className="rounded-2xl border border-linea p-4">
                     <div className="flex items-start gap-3">
                       <input
                         type="checkbox"
@@ -165,15 +166,20 @@ export default function Historial({
                       <div className="min-w-0 flex-1">
                         <p className="flex flex-wrap items-baseline justify-between gap-x-4">
                           <span className="font-bold">{entrada.eps}</span>
-                          <span className="text-gris tabular-nums">{fecha}</span>
+                          <span className="text-sm text-gris tabular-nums">{fecha}</span>
                         </p>
+                        {entrada.total && (
+                          <p className="text-lg font-semibold tracking-tight tabular-nums">
+                            {formatoPesos.format(entrada.total.aRadicar)}
+                          </p>
+                        )}
                         <p className="text-gris">
                           {entrada.resumen.length} ZIP, {totalRenombrados} PDF renombrado
                           {totalRenombrados === 1 ? '' : 's'}
                           {avisos > 0 && (
                             <>
                               {', '}
-                              <span className="rounded-xs bg-falta px-1 font-semibold text-sobre-falta">
+                              <span className="rounded-full bg-falta px-2 py-0.5 text-sm font-semibold text-sobre-falta">
                                 {avisos} por revisar
                               </span>
                             </>
@@ -207,7 +213,7 @@ export default function Historial({
                     </div>
 
                     {estaAbierta && (
-                      <div className="mt-5 pl-7" id={`historial-detalle-${entrada.id}`}>
+                      <div className="mt-5" id={`historial-detalle-${entrada.id}`}>
                         <PanelResultado resumen={entrada.resumen} total={entrada.total} />
                       </div>
                     )}

@@ -1,3 +1,4 @@
+import { opcionMenu } from '../estilos'
 import { IconMoon, IconSun } from '../icons'
 
 export type Tema = 'light' | 'dark'
@@ -13,12 +14,13 @@ export default function BotonTema({ tema, onAlternar }: Props) {
   return (
     <button
       type="button"
-      className="inline-flex size-9 items-center justify-center rounded-sm text-white/85 transition-colors hover:bg-white/12 hover:text-white"
+      className={opcionMenu}
       onClick={onAlternar}
       aria-label={texto}
       title={texto}
     >
-      {tema === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
+      {tema === 'dark' ? <IconSun size={19} /> : <IconMoon size={19} />}
+      <span className="max-lg:sr-only">{tema === 'dark' ? 'Tema claro' : 'Tema oscuro'}</span>
     </button>
   )
 }

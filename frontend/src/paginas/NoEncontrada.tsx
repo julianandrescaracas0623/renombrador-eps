@@ -7,9 +7,9 @@ export default function NoEncontrada() {
       <h1 id="titulo-no-encontrada" tabIndex={-1} className="text-3xl font-bold focus:outline-none">
         Esta página no existe
       </h1>
-      <p className="mt-2 mb-6 text-gris">Revisa la dirección o vuelve al renombrador.</p>
+      <p className="mt-2 mb-6 text-gris">Revisa la dirección o vuelve al inicio.</p>
       <Enlace href="/" className={boton.primario}>
-        Ir al renombrador
+        Ir al inicio
       </Enlace>
     </section>
   )

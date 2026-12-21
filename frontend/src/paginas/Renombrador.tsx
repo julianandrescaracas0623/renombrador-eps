@@ -417,7 +417,7 @@ export default function Renombrador({ activa, barra }: Props) {
                     tabIndex={-1}
                     className="text-2xl leading-tight font-bold focus:outline-none"
                   >
-                    {eps ? `Soportes para ${eps.nombre}` : 'Renombrador de soportes'}
+                    {eps ? `Soportes para ${eps.nombre}` : 'Cuentas médicas listas para radicar'}
                   </h1>
                   <p className="mt-1 max-w-[75ch] text-gris tabular-nums" role="status">
                     {estadoLote}

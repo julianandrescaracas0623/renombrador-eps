@@ -1,4 +1,6 @@
-# Renombrador EPS
+# Radi
+
+**Cuentas médicas listas para radicar.** Antes se llamaba Renombrador EPS.
 
 Herramienta web que permite a las IPS renombrar y organizar los archivos de soporte que se necesitan para **radicar cuentas médicas ante las EPS**.
 

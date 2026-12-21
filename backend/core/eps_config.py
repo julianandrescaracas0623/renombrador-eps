@@ -62,6 +62,7 @@ EPS_DISPONIBLES: dict[str, EpsConfig] = {
             "    FEV_900472731_SI30230.pdf",
             "Rips.zip",
             "  SI30230/",
+            "    CUV_SI30230.json",
             "    SI30230.json",
             "    SI30230.xml",
         ),
@@ -94,7 +95,7 @@ EPS_DISPONIBLES: dict[str, EpsConfig] = {
         estructura=(
             "RIPS_COOMEVA/",
             "  SI34030.json",
-            "  SI34030_CUV.txt",
+            "  CUV_SI34030.json",
             "SOPORTES_COOMEVA/",
             "  900472731_SI34030.zip",
             "    FEV_900472731_SI34030.pdf",

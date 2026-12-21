@@ -253,6 +253,7 @@ export default function Renombrador({ activa, barra }: Props) {
       setHistorial((actual) => [entrada, ...actual])
       setUltimoId(entrada.id)
       setArchivos([])
+      setNota(null)
       setAhora(momento)
       setEstado('listo')
     } catch (err) {

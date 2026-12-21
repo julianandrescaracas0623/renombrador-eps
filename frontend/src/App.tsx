@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { MouseEvent } from 'react'
 import BotonTema from './components/BotonTema'
 import type { Tema } from './components/BotonTema'
 import Enlace from './components/Enlace'
@@ -76,6 +77,12 @@ export default function App() {
     contenidoRef.current?.querySelector<HTMLElement>('section:not([hidden]) h1')?.focus()
   }, [actual])
 
+  /** Un clic en la barra la cierra o la abre, salvo sobre una opción del menú. */
+  function alPulsarBarra(e: MouseEvent<HTMLElement>) {
+    if ((e.target as HTMLElement).closest('a, button') || !window.matchMedia('(min-width: 64rem)').matches) return
+    setCerrada((c) => !c)
+  }
+
   return (
     <div className={`flex min-h-dvh flex-col transition-[padding] duration-200 ${cerrada ? 'lg:pl-18' : 'lg:pl-60'}`}>
       <a
@@ -88,7 +95,8 @@ export default function App() {
       {/* En pantallas grandes es una barra lateral; en las demás, la franja de arriba */}
       <header
         data-cerrada={cerrada || undefined}
-        className="group/barra fondo-lateral z-20 text-white transition-[width] duration-200 [--accion:#ffffff] lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 lg:data-cerrada:w-18"
+        onClick={alPulsarBarra}
+        className="group/barra fondo-lateral z-20 text-white transition-[width] duration-200 [--accion:#ffffff] lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 lg:cursor-pointer lg:select-none lg:data-cerrada:w-18"
       >
         <div className="flex h-full flex-wrap items-center gap-x-3 px-4 pt-3 pb-2 lg:flex-col lg:flex-nowrap lg:items-stretch lg:px-4 lg:py-6 lg:group-data-cerrada/barra:px-3">
           <p className="flex items-center gap-3 lg:mb-8 lg:px-2 lg:group-data-cerrada/barra:justify-center lg:group-data-cerrada/barra:px-0">
@@ -122,13 +130,13 @@ export default function App() {
           <div ref={setAcciones} className="ml-auto lg:mt-1 lg:ml-0" />
           <div className="lg:mt-auto lg:space-y-1">
             <BotonTema tema={tema} onAlternar={() => setTema((t) => (t === 'light' ? 'dark' : 'light'))} />
+            {/* La barra se pliega con un clic; este botón solo aparece al llegar con el teclado */}
             <button
               type="button"
-              className={`${opcionMenu} max-lg:hidden`}
+              className={`${opcionMenu} not-focus-visible:sr-only max-lg:hidden`}
               onClick={() => setCerrada((c) => !c)}
               aria-expanded={!cerrada}
               aria-label={cerrada ? 'Abrir menú' : 'Cerrar menú'}
-              title={cerrada ? 'Abrir menú' : undefined}
             >
               <IconBarra size={19} />
               <span className={textoMenu}>Cerrar menú</span>

@@ -3,8 +3,8 @@ import BotonTema from './components/BotonTema'
 import type { Tema } from './components/BotonTema'
 import Enlace from './components/Enlace'
 import CalculadoraCopagos from './copagos/CalculadoraCopagos'
-import { opcionMenu } from './estilos'
-import { IconMarca, IconPorcentaje, IconSubir } from './icons'
+import { opcionMenu, textoMenu } from './estilos'
+import { IconBarra, IconMarca, IconPorcentaje, IconSubir } from './icons'
 import NoEncontrada from './paginas/NoEncontrada'
 import Renombrador from './paginas/Renombrador'
 import { useRuta } from './router'
@@ -21,6 +21,16 @@ function obtenerTemaInicial(): Tema {
   return 'light'
 }
 
+const CLAVE_BARRA = 'barra-colapsada'
+
+function barraCerradaInicial(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_BARRA) === '1'
+  } catch {
+    return false
+  }
+}
+
 const RUTAS = [
   { ruta: '/', titulo: 'Radicación', Icono: IconSubir, documento: 'Radi: cuentas médicas listas para radicar' },
   { ruta: '/copagos', titulo: 'Copagos', Icono: IconPorcentaje, documento: 'Calculadora de copagos · Radi' },
@@ -28,6 +38,7 @@ const RUTAS = [
 
 export default function App() {
   const [tema, setTema] = useState<Tema>(obtenerTemaInicial)
+  const [cerrada, setCerrada] = useState(barraCerradaInicial)
   // Espacio de la barra donde cada página pone sus propias acciones (ej. Historial)
   const [acciones, setAcciones] = useState<HTMLElement | null>(null)
   const ruta = useRuta()
@@ -46,6 +57,14 @@ export default function App() {
     }
   }, [tema])
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(CLAVE_BARRA, cerrada ? '1' : '0')
+    } catch {
+      // localStorage no disponible: la preferencia solo dura la sesión
+    }
+  }, [cerrada])
+
   // Al cambiar de ruta: título de la pestaña y foco en el encabezado de la página
   useEffect(() => {
     document.title = actual?.documento ?? 'Página no encontrada · Radi'
@@ -58,7 +77,7 @@ export default function App() {
   }, [actual])
 
   return (
-    <div className="flex min-h-dvh flex-col lg:pl-60">
+    <div className={`flex min-h-dvh flex-col transition-[padding] duration-200 ${cerrada ? 'lg:pl-18' : 'lg:pl-60'}`}>
       <a
         className="sr-only z-50 rounded-lg bg-hoja px-4 py-2 font-semibold text-tinta focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
         href="#contenido"
@@ -67,13 +86,16 @@ export default function App() {
       </a>
 
       {/* En pantallas grandes es una barra lateral; en las demás, la franja de arriba */}
-      <header className="fondo-lateral z-20 text-white [--accion:#ffffff] lg:fixed lg:inset-y-0 lg:left-0 lg:w-60">
-        <div className="flex h-full flex-wrap items-center gap-x-3 px-4 pt-3 pb-2 lg:flex-col lg:flex-nowrap lg:items-stretch lg:px-4 lg:py-6">
-          <p className="flex items-center gap-3 lg:mb-8 lg:px-2">
-            <span className="grid size-10 place-items-center rounded-xl bg-linear-145 from-[#38b6ff] to-[#1668d8] shadow-lg shadow-[#1668d8]/40">
+      <header
+        data-cerrada={cerrada || undefined}
+        className="group/barra fondo-lateral z-20 text-white transition-[width] duration-200 [--accion:#ffffff] lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 lg:data-cerrada:w-18"
+      >
+        <div className="flex h-full flex-wrap items-center gap-x-3 px-4 pt-3 pb-2 lg:flex-col lg:flex-nowrap lg:items-stretch lg:px-4 lg:py-6 lg:group-data-cerrada/barra:px-3">
+          <p className="flex items-center gap-3 lg:mb-8 lg:px-2 lg:group-data-cerrada/barra:justify-center lg:group-data-cerrada/barra:px-0">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-linear-145 from-[#38b6ff] to-[#1668d8] shadow-lg shadow-[#1668d8]/40">
               <IconMarca size={22} />
             </span>
-            <span className="leading-tight">
+            <span className={`leading-tight whitespace-nowrap ${textoMenu}`}>
               <span className="block text-xl font-bold tracking-tight">Radi</span>
               <span className="block text-xs text-white/75 max-sm:hidden">Cuentas médicas</span>
             </span>
@@ -83,9 +105,14 @@ export default function App() {
             <ul className="flex gap-1 lg:flex-col">
               {RUTAS.map(({ ruta: destino, titulo, Icono }) => (
                 <li key={destino}>
-                  <Enlace href={destino} className={opcionMenu} aria-current={destino === ruta ? 'page' : undefined}>
+                  <Enlace
+                    href={destino}
+                    className={opcionMenu}
+                    aria-current={destino === ruta ? 'page' : undefined}
+                    title={cerrada ? titulo : undefined}
+                  >
                     <Icono size={19} />
-                    {titulo}
+                    <span className={textoMenu}>{titulo}</span>
                   </Enlace>
                 </li>
               ))}
@@ -93,8 +120,19 @@ export default function App() {
           </nav>
 
           <div ref={setAcciones} className="ml-auto lg:mt-1 lg:ml-0" />
-          <div className="lg:mt-auto">
+          <div className="lg:mt-auto lg:space-y-1">
             <BotonTema tema={tema} onAlternar={() => setTema((t) => (t === 'light' ? 'dark' : 'light'))} />
+            <button
+              type="button"
+              className={`${opcionMenu} max-lg:hidden`}
+              onClick={() => setCerrada((c) => !c)}
+              aria-expanded={!cerrada}
+              aria-label={cerrada ? 'Abrir menú' : 'Cerrar menú'}
+              title={cerrada ? 'Abrir menú' : undefined}
+            >
+              <IconBarra size={19} />
+              <span className={textoMenu}>Cerrar menú</span>
+            </button>
           </div>
         </div>
       </header>

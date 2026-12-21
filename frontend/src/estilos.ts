@@ -28,4 +28,7 @@ export const resumenPlegable =
 
 /** Opción de la barra lateral */
 export const opcionMenu =
-  'flex h-11 w-full items-center gap-3 rounded-xl px-3.5 font-medium text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:-outline-offset-2 aria-[current=page]:bg-white/15 aria-[current=page]:font-semibold aria-[current=page]:text-white aria-[current=page]:ring-1 aria-[current=page]:ring-white/20'
+  'relative flex h-11 w-full items-center gap-3 rounded-xl px-3.5 whitespace-nowrap lg:group-data-cerrada/barra:justify-center lg:group-data-cerrada/barra:px-0 font-medium text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:-outline-offset-2 aria-[current=page]:bg-white/15 aria-[current=page]:font-semibold aria-[current=page]:text-white aria-[current=page]:ring-1 aria-[current=page]:ring-white/20'
+
+/** Texto de la barra lateral que se oculta al plegarla (los lectores de pantalla lo siguen leyendo) */
+export const textoMenu = 'lg:group-data-cerrada/barra:sr-only'

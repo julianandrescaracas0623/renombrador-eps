@@ -26,7 +26,7 @@ import VistaPrevia from '../components/VistaPrevia'
 import type { EstadoPrevia } from '../components/VistaPrevia'
 import ZonaSubida from '../components/ZonaSubida'
 import { descripcionEps } from '../eps'
-import { boton, opcionMenu, panel } from '../estilos'
+import { boton, opcionMenu, panel, textoMenu } from '../estilos'
 import type { EntradaHistorial } from '../historial'
 import { cargarHistorial, estaDisponible, guardarHistorial, textoExpiracion } from '../historial'
 import { IconDescargar, IconHistorial, IconSpinner } from '../icons'
@@ -351,12 +351,13 @@ export default function Renombrador({ activa, barra }: Props) {
             onClick={abrirHistorial}
             aria-haspopup="dialog"
             aria-expanded={historialVisible}
+            title="Historial"
             aria-label={historial.length > 0 ? `Historial (${historial.length})` : 'Historial'}
           >
             <IconHistorial size={19} />
-            Historial
+            <span className={textoMenu}>Historial</span>
             {historial.length > 0 && (
-              <span className="ml-auto rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold tabular-nums">
+              <span className="ml-auto rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold tabular-nums lg:group-data-cerrada/barra:absolute lg:group-data-cerrada/barra:top-0.5 lg:group-data-cerrada/barra:right-0.5 lg:group-data-cerrada/barra:bg-[#1c68dc] lg:group-data-cerrada/barra:px-1.5 lg:group-data-cerrada/barra:py-0">
                 {historial.length}
               </span>
             )}

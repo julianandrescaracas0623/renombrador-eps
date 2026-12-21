@@ -436,35 +436,37 @@ export default function Renombrador({ activa, barra }: Props) {
                 </div>
 
                 {conLote && (
-                  <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-4">
+                  <div className="mt-3 space-y-4">
                     {totalLote && <ValorLote total={totalLote} sobreAzul />}
-                    {totalFacturas > 0 && (
-                      <div className="min-w-44 flex-1 max-sm:basis-full">
-                        <p className="mb-2 flex justify-between gap-3 text-sm text-white/80">
-                          Completas
-                          <span className="font-semibold text-white tabular-nums">
-                            {(totalFacturas - porCompletar).toLocaleString('es-CO')} de{' '}
-                            {totalFacturas.toLocaleString('es-CO')}
-                          </span>
-                        </p>
-                        <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-white/15" aria-hidden="true">
-                          <span
-                            className="bg-[#6cc8ff] transition-[width] duration-500"
-                            style={{ width: `${((totalFacturas - porCompletar) / totalFacturas) * 100}%` }}
-                          />
-                          {porCompletar > 0 && <span className="flex-1 bg-falta-fuerte" />}
+                    <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+                      {totalFacturas > 0 && (
+                        <div className="min-w-44 flex-1 max-sm:basis-full">
+                          <p className="mb-2 flex justify-between gap-3 text-sm text-white/80">
+                            Completas
+                            <span className="font-semibold text-white tabular-nums">
+                              {(totalFacturas - porCompletar).toLocaleString('es-CO')} de{' '}
+                              {totalFacturas.toLocaleString('es-CO')}
+                            </span>
+                          </p>
+                          <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-white/15" aria-hidden="true">
+                            <span
+                              className="bg-[#6cc8ff] transition-[width] duration-500"
+                              style={{ width: `${((totalFacturas - porCompletar) / totalFacturas) * 100}%` }}
+                            />
+                            {porCompletar > 0 && <span className="flex-1 bg-falta-fuerte" />}
+                          </div>
                         </div>
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      className={`${boton.claro} ml-auto max-sm:w-full`}
-                      onClick={() => void procesar()}
-                      disabled={procesando || !eps || excede}
-                    >
-                      {procesando && <IconSpinner size={17} />}
-                      {procesando ? 'Renombrando…' : 'Renombrar lote'}
-                    </button>
+                      )}
+                      <button
+                        type="button"
+                        className={`${boton.claro} ml-auto max-sm:w-full`}
+                        onClick={() => void procesar()}
+                        disabled={procesando || !eps || excede}
+                      >
+                        {procesando && <IconSpinner size={17} />}
+                        {procesando ? 'Renombrando…' : 'Renombrar lote'}
+                      </button>
+                    </div>
                   </div>
                 )}
 

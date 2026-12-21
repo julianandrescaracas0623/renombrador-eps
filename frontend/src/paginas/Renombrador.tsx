@@ -21,14 +21,15 @@ import PanelResultado from '../components/PanelResultado'
 import Planilla from '../components/Planilla'
 import Sello from '../components/Sello'
 import SelectorEps from '../components/SelectorEps'
+import ValorLote from '../components/ValorLote'
 import VistaPrevia from '../components/VistaPrevia'
 import type { EstadoPrevia } from '../components/VistaPrevia'
 import ZonaSubida from '../components/ZonaSubida'
 import { descripcionEps } from '../eps'
-import { boton } from '../estilos'
+import { boton, opcionMenu, panel } from '../estilos'
 import type { EntradaHistorial } from '../historial'
 import { cargarHistorial, estaDisponible, guardarHistorial, textoExpiracion } from '../historial'
-import { IconSpinner } from '../icons'
+import { IconDescargar, IconHistorial, IconSpinner } from '../icons'
 import { agregarZips, LIMITE_BYTES } from '../subida'
 import type { IndiceZip } from '../zipIndice'
 import type { ValorFactura } from '../valores'
@@ -328,6 +329,7 @@ export default function Renombrador({ activa, barra }: Props) {
   const totalFacturas = datosPrevia?.facturas.length ?? 0
   const porCompletar = datosPrevia ? datosPrevia.facturas.filter((f) => problemas(f, datosPrevia)).length : 0
   const excede = tamanoTotal > LIMITE_BYTES
+  const conLote = archivos.length > 0
 
   let estadoLote = ''
   if (procesando) estadoLote = 'Subiendo y renombrando los archivos. No cierres esta pestaña.'
@@ -345,24 +347,31 @@ export default function Renombrador({ activa, barra }: Props) {
         createPortal(
           <button
             type="button"
-            className="h-9 rounded-sm px-3 font-semibold text-white/85 transition-colors hover:bg-white/12 hover:text-white"
+            className={opcionMenu}
             onClick={abrirHistorial}
             aria-haspopup="dialog"
             aria-expanded={historialVisible}
+            aria-label={historial.length > 0 ? `Historial (${historial.length})` : 'Historial'}
           >
-            Historial{historial.length > 0 && ` (${historial.length})`}
+            <IconHistorial size={19} />
+            Historial
+            {historial.length > 0 && (
+              <span className="ml-auto rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold tabular-nums">
+                {historial.length}
+              </span>
+            )}
           </button>,
           barra,
         )}
 
       {estado === 'cargando' && (
-        <p className="mx-auto flex w-full max-w-[100rem] items-center gap-3 px-4 py-16 text-gris lg:px-8" role="status">
+        <p className="flex w-full items-center gap-3 px-4 py-16 text-gris lg:px-8" role="status">
           <IconSpinner size={18} /> Cargando aseguradoras…
         </p>
       )}
 
       {estado === 'error-inicial' && (
-        <div className="mx-auto w-full max-w-[100rem] px-4 py-16 lg:px-8" role="alert">
+        <div className="w-full px-4 py-16 lg:px-8" role="alert">
           <p className="text-2xl font-bold">No se pudo conectar con el servidor</p>
           <p className="mt-2 mb-6 text-gris">{error}</p>
           <button type="button" className={boton.primario} onClick={reintentar}>
@@ -372,15 +381,15 @@ export default function Renombrador({ activa, barra }: Props) {
       )}
 
       {(estado === 'listo' || procesando) && (
-        <div className="mx-auto grid w-full max-w-[100rem] flex-1 content-start items-start gap-y-5 px-4 py-6 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:px-8 xl:grid-cols-[15.5rem_minmax(0,1fr)_21.5rem]">
-          <aside className="space-y-8 lg:pt-5" aria-label="Aseguradora y reglas">
+        <div className="mx-auto grid w-full max-w-[96rem] flex-1 content-start items-start gap-5 px-4 py-5 lg:px-7 lg:py-6 xl:grid-cols-[minmax(0,1fr)_21.5rem]">
+          <section className={`${panel} px-5 py-4 xl:col-span-2`} aria-label="Aseguradora y reglas">
             <SelectorEps
               epsList={epsList}
               epsSeleccionada={epsSeleccionada}
               onCambiar={seleccionarEps}
               deshabilitado={procesando}
             />
-            <div className="lg:pr-5 lg:pl-3">
+            <div className="mt-4 border-t border-linea pt-3">
               <EditorMapeo
                 pares={mapeo}
                 onCambiar={setMapeo}
@@ -389,11 +398,11 @@ export default function Renombrador({ activa, barra }: Props) {
                 deshabilitado={procesando}
               />
             </div>
-          </aside>
+          </section>
 
           <div className="flex min-w-0 flex-col gap-5">
             <div
-              className={`relative flex flex-col rounded-md bg-hoja ${ultimo ? '' : 'lg:min-h-[27rem]'} ${arrastrando ? 'after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-md after:border-3 after:border-dashed after:border-accion after:bg-accion/10' : ''}`}
+              className={`relative flex flex-col ${panel} ${ultimo ? '' : 'lg:min-h-[29rem]'} ${arrastrando ? 'after:pointer-events-none after:absolute after:-inset-px after:z-20 after:rounded-2xl after:border-3 after:border-dashed after:border-accion after:bg-accion/15' : ''}`}
               {...soltar}
             >
               <input
@@ -409,36 +418,59 @@ export default function Renombrador({ activa, barra }: Props) {
                 }}
               />
 
-              {/* Encabezado fijo: el botón de renombrar siempre a la vista aunque la planilla sea larga */}
-              <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-t-md border-b border-linea bg-hoja px-5 py-4 lg:px-7">
-                <div className="min-w-0 flex-1 basis-64">
+              {/* Con ZIP cargados el encabezado es el panel del lote, fijo: el valor y el botón siempre a la vista */}
+              <header
+                className={`-mx-px -mt-px px-5 lg:px-7 ${conLote ? 'fondo-marca z-10 overflow-hidden rounded-t-2xl py-4 text-white [--accion:#ffffff] lg:sticky lg:top-0' : 'pt-6'}`}
+              >
+                <div className={conLote ? 'flex flex-wrap items-baseline justify-between gap-x-6' : ''}>
                   <h1
                     id="titulo-renombrador"
                     tabIndex={-1}
-                    className="text-2xl leading-tight font-bold focus:outline-none"
+                    className={`leading-tight font-bold tracking-tight focus:outline-none ${conLote ? 'text-lg' : 'text-2xl'}`}
                   >
                     {eps ? `Soportes para ${eps.nombre}` : 'Cuentas médicas listas para radicar'}
                   </h1>
-                  <p className="mt-1 max-w-[75ch] text-gris tabular-nums" role="status">
+                  <p className={`mt-1 max-w-[75ch] tabular-nums ${conLote ? 'text-white/90' : 'text-gris'}`} role="status">
                     {estadoLote}
                   </p>
                 </div>
 
-                {archivos.length > 0 && (
-                  <button
-                    type="button"
-                    className={boton.primario}
-                    onClick={() => void procesar()}
-                    disabled={procesando || !eps || excede}
-                  >
-                    {procesando && <IconSpinner size={17} />}
-                    {procesando ? 'Renombrando…' : 'Renombrar lote'}
-                  </button>
+                {conLote && (
+                  <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-4">
+                    {totalLote && <ValorLote total={totalLote} sobreAzul />}
+                    {totalFacturas > 0 && (
+                      <div className="min-w-44 flex-1 max-sm:basis-full">
+                        <p className="mb-2 flex justify-between gap-3 text-sm text-white/80">
+                          Completas
+                          <span className="font-semibold text-white tabular-nums">
+                            {(totalFacturas - porCompletar).toLocaleString('es-CO')} de{' '}
+                            {totalFacturas.toLocaleString('es-CO')}
+                          </span>
+                        </p>
+                        <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-white/15" aria-hidden="true">
+                          <span
+                            className="bg-[#6cc8ff] transition-[width] duration-500"
+                            style={{ width: `${((totalFacturas - porCompletar) / totalFacturas) * 100}%` }}
+                          />
+                          {porCompletar > 0 && <span className="flex-1 bg-falta-fuerte" />}
+                        </div>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className={`${boton.claro} ml-auto max-sm:w-full`}
+                      onClick={() => void procesar()}
+                      disabled={procesando || !eps || excede}
+                    >
+                      {procesando && <IconSpinner size={17} />}
+                      {procesando ? 'Renombrando…' : 'Renombrar lote'}
+                    </button>
+                  </div>
                 )}
 
                 {procesando && (
-                  <div className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden" aria-hidden="true">
-                    <div className="h-full w-1/3 animate-avance bg-accion" />
+                  <div className="absolute inset-x-0 bottom-0 h-1 overflow-hidden" aria-hidden="true">
+                    <div className="h-full w-1/3 animate-avance bg-[#6cc8ff]" />
                   </div>
                 )}
               </header>
@@ -482,50 +514,45 @@ export default function Renombrador({ activa, barra }: Props) {
             {/* Recién procesado va arriba; si ya hay otro lote en curso, debajo */}
             {ultimo && (
               <section
-                className={`rounded-md bg-hoja px-5 py-6 lg:px-7 ${archivos.length === 0 ? '-order-1' : ''}`}
+                className={`${panel} px-5 py-6 lg:px-7 ${archivos.length === 0 ? '-order-1' : ''}`}
                 aria-labelledby="resultado-titulo"
               >
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-6">
-                  <div className="flex-1 basis-72">
+                <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+                  <div className="min-w-0 flex-1 basis-72">
                     <h2
                       id="resultado-titulo"
                       tabIndex={-1}
                       ref={resultadoRef}
-                      className="text-2xl leading-tight font-bold focus:outline-none"
+                      className="text-2xl leading-tight font-bold tracking-tight focus:outline-none"
                     >
-                      Lote renombrado
+                      {avisosUltimo > 0 ? 'Lote renombrado, con pendientes' : 'Listo para radicar'}
                     </h2>
-                    <p className="mt-1 mb-5 max-w-[60ch] text-gris">
+                    <p className="mt-1 max-w-[60ch] text-gris">
                       {avisosUltimo > 0
                         ? 'Revisa las observaciones antes de radicar.'
-                        : 'Los archivos están listos para radicar.'}{' '}
+                        : 'Los archivos quedaron renombrados y ordenados.'}{' '}
                       {ultimoDisponible
                         ? `La descarga ${textoExpiracion(ultimo, ahora)} y queda en el historial.`
                         : 'La descarga expiró.'}
                     </p>
-                    <div className="flex flex-wrap items-center gap-3">
-                      {ultimoDisponible && (
-                        <button
-                          type="button"
-                          className={boton.primario}
-                          onClick={() => void descargar(ultimo, false)}
-                          disabled={descargando === ultimo.id}
-                        >
-                          {descargando === ultimo.id && <IconSpinner size={17} />}
-                          Descargar ZIP
-                        </button>
-                      )}
-                      <button type="button" className={boton.secundario} onClick={() => setUltimoId(null)}>
-                        Ocultar resultado
-                      </button>
-                    </div>
                   </div>
-                  <Sello
-                    titulo={avisosUltimo > 0 ? 'Con pendientes' : 'Listo para radicar'}
-                    eps={ultimo.eps}
-                    fecha={ultimo.fecha}
-                    conPendientes={avisosUltimo > 0}
-                  />
+                  <Sello eps={ultimo.eps} fecha={ultimo.fecha} conPendientes={avisosUltimo > 0} />
+                </div>
+                <div className="mt-5 mb-6 flex flex-wrap items-center gap-3 border-b border-linea pb-6">
+                  {ultimoDisponible && (
+                    <button
+                      type="button"
+                      className={boton.primario}
+                      onClick={() => void descargar(ultimo, false)}
+                      disabled={descargando === ultimo.id}
+                    >
+                      {descargando === ultimo.id ? <IconSpinner size={17} /> : <IconDescargar size={18} />}
+                      Descargar ZIP
+                    </button>
+                  )}
+                  <button type="button" className={boton.secundario} onClick={() => setUltimoId(null)}>
+                    Ocultar resultado
+                  </button>
                 </div>
                 <PanelResultado resumen={ultimo.resumen} total={ultimo.total} />
               </section>
@@ -534,10 +561,10 @@ export default function Renombrador({ activa, barra }: Props) {
 
           {eps && (
             <aside
-              className="lg:col-start-2 xl:sticky xl:top-5 xl:col-start-3 xl:pl-5"
+              className="min-w-0 xl:sticky xl:top-5"
               aria-label="Vista previa del lote"
             >
-              <VistaPrevia eps={eps} estado={estadoPrevia} total={totalLote} />
+              <VistaPrevia eps={eps} estado={estadoPrevia} />
             </aside>
           )}
         </div>

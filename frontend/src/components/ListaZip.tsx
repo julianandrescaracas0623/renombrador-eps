@@ -43,7 +43,7 @@ export default function ListaZip({ archivos, onCambiar, deshabilitado, indices }
         {archivos.length.toLocaleString('es-CO')} ZIP, {formatearTamano(tamano)} de 2,5 GB
       </p>
       <div
-        className="mt-2 mb-3 h-1.5 overflow-hidden rounded-xs bg-linea"
+        className="mt-2 mb-3 h-1.5 overflow-hidden rounded-full bg-linea"
         role="meter"
         aria-label="Tamaño del lote frente al límite de 2,5 GB"
         aria-valuemin={0}
@@ -52,11 +52,11 @@ export default function ListaZip({ archivos, onCambiar, deshabilitado, indices }
         aria-valuetext={`${formatearTamano(tamano)} de 2,5 GB`}
       >
         <div
-          className={`h-full ${tamano > LIMITE_BYTES ? 'bg-sobre-falta' : 'bg-accion'}`}
+          className={`h-full rounded-full ${tamano > LIMITE_BYTES ? 'bg-sobre-falta' : 'bg-accion'}`}
           style={{ width: `${Math.max(proporcion * 100, 1)}%` }}
         />
       </div>
-      <ul className="nombre max-h-72 overflow-y-auto border-y border-linea">
+      <ul className="nombre max-h-72 overflow-y-auto rounded-xl border border-linea px-3.5 text-sm">
         {archivos.map((archivo, i) => {
           const indice = indices[claveArchivo(archivo)]
           return (

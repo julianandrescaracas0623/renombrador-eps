@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Previsualizacion } from '../api'
 import { AVISOS, problemas } from '../avisos'
 import { boton } from '../estilos'
+import { IconCheck, IconWarning } from '../icons'
 import type { ValorFactura } from '../valores'
 import { formatoPesos } from '../valores'
 import ListaAvisos from './ListaAvisos'
@@ -51,29 +52,29 @@ export default function Planilla({
         <table className="nombre w-full text-left [overflow-wrap:normal]">
           <caption className="sr-only">Facturas del lote y archivos que trae cada una</caption>
           <thead>
-            <tr className="border-b-2 border-tinta">
-              <th scope="col" className="py-2 pr-3 font-semibold">Factura</th>
+            <tr className="border-b border-linea text-sm text-gris">
+              <th scope="col" className="py-2.5 pr-3 font-medium">Factura</th>
               {columnas.map((c) => (
-                <th key={c.clave} scope="col" className="px-1.5 py-2 text-right font-semibold sm:w-18 sm:px-3">
+                <th key={c.clave} scope="col" className="px-1.5 py-2.5 text-right font-medium sm:w-18 sm:px-3">
                   {c.titulo}
                 </th>
               ))}
-              <th scope="col" className="px-1.5 py-2 text-right font-semibold sm:px-3">
+              <th scope="col" className="px-1.5 py-2.5 text-right font-medium sm:px-3">
                 Valor
               </th>
-              <th scope="col" className="py-2 pl-4 font-semibold sm:pl-8">Estado</th>
+              <th scope="col" className="py-2.5 pl-4 font-medium sm:pl-8">Estado</th>
             </tr>
           </thead>
           <tbody>
             {visibles.map((f) => (
-              <tr key={f.factura} className="h-10 border-b border-linea">
+              <tr key={f.factura} className="h-11 border-b border-linea transition-colors last:border-b-0 hover:bg-mesa/70">
                 <th scope="row" className="pr-3 font-semibold">{f.factura}</th>
                 {columnas.map((c) => {
                   const falta = f.faltantes.includes(c.falta)
                   return (
                     <td
                       key={c.clave}
-                      className={`px-1.5 text-right sm:px-3 ${falta ? 'bg-falta font-bold text-sobre-falta' : f[c.clave] === 0 ? 'text-gris' : ''}`}
+                      className={`px-1.5 text-right sm:px-3 ${falta ? 'font-semibold text-sobre-falta' : f[c.clave] === 0 ? 'text-gris' : ''}`}
                     >
                       {falta ? 'Falta' : f[c.clave]}
                     </td>
@@ -84,14 +85,14 @@ export default function Planilla({
                 </td>
                 <td className="py-1.5 pl-4 sm:pl-8">
                   {f.problema ? (
-                    // Se resalta aquí solo si ninguna columna ya muestra qué falta
-                    <span
-                      className={`font-semibold ${columnas.some((c) => f.faltantes.includes(c.falta)) ? '' : 'bg-falta px-1.5 py-0.5 text-sobre-falta'}`}
-                    >
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-falta py-1 pr-3 pl-2 text-sm leading-5 font-semibold text-sobre-falta">
+                      <IconWarning size={15} />
                       {f.problema}
                     </span>
                   ) : (
-                    <span className="text-gris">Completa</span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-accion/10 py-1 pr-3 pl-2 text-sm leading-5 font-medium text-accion-fuerte">
+                      <IconCheck size={14} /> Completa
+                    </span>
                   )}
                 </td>
               </tr>

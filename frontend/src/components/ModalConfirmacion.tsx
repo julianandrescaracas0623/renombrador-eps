@@ -45,7 +45,7 @@ export default function ModalConfirmacion({
   return (
     <dialog
       ref={dialogRef}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-md bg-hoja text-tinta shadow-2xl backdrop:bg-black/50"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-hoja text-tinta shadow-2xl backdrop:bg-[#0a1230]/60 backdrop:backdrop-blur-xs"
       aria-labelledby="modal-titulo"
       aria-describedby="modal-mensaje"
       onCancel={(e) => {
@@ -58,7 +58,7 @@ export default function ModalConfirmacion({
       }}
     >
       <div className="p-6">
-        <h2 id="modal-titulo" className="text-xl font-bold">
+        <h2 id="modal-titulo" className="text-xl font-bold tracking-tight">
           {titulo}
         </h2>
         <p id="modal-mensaje" className="mt-2 text-gris">

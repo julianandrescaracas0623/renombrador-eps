@@ -47,11 +47,11 @@ export default function PanelResultado({ resumen, total }: Props) {
   return (
     <div className="space-y-6">
       {total && <ValorLote total={total} procesado />}
-      <dl className="flex flex-wrap gap-x-6 gap-y-3">
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2.5">
         {cifras.map((c) => (
-          <div key={c.etiqueta} className="flex flex-col-reverse">
+          <div key={c.etiqueta} className="flex flex-col-reverse justify-end rounded-xl bg-mesa px-3.5 py-3">
             <dt className="text-sm text-gris">{c.etiqueta}</dt>
-            <dd className="text-xl leading-tight font-bold tabular-nums">{c.valor.toLocaleString('es-CO')}</dd>
+            <dd className="text-2xl leading-tight font-bold tracking-tight tabular-nums">{c.valor.toLocaleString('es-CO')}</dd>
           </div>
         ))}
       </dl>
@@ -63,7 +63,7 @@ export default function PanelResultado({ resumen, total }: Props) {
         <div className="mt-3 overflow-x-auto">
           <table className="nombre w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-tinta *:py-1.5 *:pr-4 *:font-semibold">
+              <tr className="border-b border-linea text-gris *:py-2 *:pr-4 *:font-medium">
                 <th scope="col">ZIP</th>
                 <th scope="col" className="text-right">PDF</th>
                 <th scope="col" className="text-right">Renombrados</th>

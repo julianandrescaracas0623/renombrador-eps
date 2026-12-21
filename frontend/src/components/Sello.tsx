@@ -1,35 +1,26 @@
+import { IconCheck, IconWarning } from '../icons'
+
 interface Props {
-  titulo: string
   eps: string
   fecha: string
   conPendientes: boolean
 }
 
-const formatoSello = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })
-const formatoHora = new Intl.DateTimeFormat('es-CO', { timeStyle: 'short' })
+const formato = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })
 
-/** Sello de recibido: marca que el lote ya se procesó, con qué entidad y cuándo. */
-export default function Sello({ titulo, eps, fecha, conPendientes }: Props) {
-  const momento = new Date(fecha)
-
+/** Marca de que el lote ya se procesó: con qué entidad y cuándo. */
+export default function Sello({ eps, fecha, conPendientes }: Props) {
   return (
-    <div className={`animate-sello select-none ${conPendientes ? 'text-sobre-falta' : 'text-accion'}`} aria-hidden="true">
-      {/* El filtro irregulariza el borde, como tinta sobre papel */}
-      <svg className="absolute size-0">
-        <filter id="tinta">
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" />
-          <feDisplacementMap in="SourceGraphic" scale="1.6" />
-        </filter>
-      </svg>
-      <div className="-rotate-4 rounded-sm border-[3px] border-current p-[3px] [filter:url(#tinta)]">
-        <div className="border border-current px-5 py-2.5 text-center leading-tight">
-          <p className="text-sm font-semibold">{eps}</p>
-          <p className="text-xl font-extrabold font-stretch-115%">{titulo}</p>
-          <p className="text-sm font-semibold tabular-nums">
-            {formatoSello.format(momento)}, {formatoHora.format(momento)}
-          </p>
-        </div>
-      </div>
+    <div className="flex items-center gap-4">
+      <span
+        className={`grid size-14 shrink-0 animate-listo place-items-center rounded-full ${conPendientes ? 'bg-falta text-sobre-falta' : 'bg-linear-145 from-[#38b6ff] to-[#1668d8] text-white shadow-lg shadow-[#1668d8]/30'}`}
+      >
+        {conPendientes ? <IconWarning size={26} /> : <IconCheck size={30} />}
+      </span>
+      <p className="leading-snug">
+        <span className="block text-gris">{eps}</span>
+        <span className="block text-sm text-gris tabular-nums">{formato.format(new Date(fecha))}</span>
+      </p>
     </div>
   )
 }
